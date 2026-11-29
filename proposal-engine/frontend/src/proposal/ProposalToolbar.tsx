@@ -178,35 +178,50 @@ export function ProposalToolbar({
 
       {onProposalSkinChange && (
         <div
-          className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 shadow-sm"
-          role="group"
-          aria-label="Proposal look"
-          title="Same content — Classic or brochure Professional look. Preference saves with this project on Save (other devices pick it up after Save)."
+          className="inline-flex items-center gap-1.5 min-w-0"
+          title="Two proposal output looks: Classic (standard letter) or Professional (brochure). Same content — Preview, PDF, Word, PowerPoint, and Share all use the selected look. Saves with this project on Save."
         >
-          <button
-            type="button"
-            disabled={locked}
-            onClick={() => onProposalSkinChange('classic')}
-            className={`min-h-[44px] px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold uppercase tracking-wide rounded-md transition-colors touch-manipulation ${
-              proposalSkin === 'classic'
-                ? 'bg-[#0A1445] text-white'
-                : 'text-slate-600 hover:bg-white'
-            }`}
-          >
-            Classic
-          </button>
-          <button
-            type="button"
-            disabled={locked}
-            onClick={() => onProposalSkinChange('professional')}
-            className={`min-h-[44px] px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold uppercase tracking-wide rounded-md transition-colors touch-manipulation ${
+          <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/55 pl-0.5">
+            Look
+          </span>
+          <div
+            className={`inline-flex items-center rounded-xl border-2 p-0.5 transition-shadow touch-manipulation ${
               proposalSkin === 'professional'
-                ? 'bg-[#FDB813] text-[#0A1445]'
-                : 'text-slate-600 hover:bg-white'
+                ? 'border-amber-400 bg-amber-50/90 dark:bg-amber-400/10 shadow-[0_0_0_3px_rgba(253,184,19,0.35),0_0_22px_rgba(253,184,19,0.55)]'
+                : 'border-sky-400 bg-sky-50/90 dark:border-sky-300/80 dark:bg-sky-400/10 shadow-[0_0_0_3px_rgba(56,189,248,0.28),0_0_22px_rgba(56,189,248,0.5)]'
             }`}
+            role="group"
+            aria-label="Proposal output look: Classic or Professional"
           >
-            Professional
-          </button>
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => onProposalSkinChange('classic')}
+              aria-pressed={proposalSkin === 'classic'}
+              title="Classic — standard Rayenna proposal letter layout. Use for most customer PDFs and Word exports."
+              className={`min-h-[44px] px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold uppercase tracking-wide rounded-lg transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-sky-400 ${
+                proposalSkin === 'classic'
+                  ? 'bg-[#0A1445] text-white shadow-md ring-1 ring-white/30'
+                  : 'text-slate-600 dark:text-white/70 hover:bg-white dark:hover:bg-white/10 hover:text-[#0A1445] dark:hover:text-white'
+              }`}
+            >
+              Classic
+            </button>
+            <button
+              type="button"
+              disabled={locked}
+              onClick={() => onProposalSkinChange('professional')}
+              aria-pressed={proposalSkin === 'professional'}
+              title="Professional — brochure-style navy/gold layout with brand photos. Same proposal data; stronger visual presentation for Preview, PDF, PPT, and Share."
+              className={`min-h-[44px] px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold uppercase tracking-wide rounded-lg transition-all touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-amber-400 ${
+                proposalSkin === 'professional'
+                  ? 'bg-[#FDB813] text-[#0A1445] shadow-md ring-1 ring-[#0A1445]/15'
+                  : 'text-slate-600 dark:text-white/70 hover:bg-white dark:hover:bg-white/10 hover:text-[#0A1445] dark:hover:text-white'
+              }`}
+            >
+              Professional
+            </button>
+          </div>
         </div>
       )}
 
