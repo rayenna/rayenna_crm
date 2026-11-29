@@ -111,43 +111,10 @@ export function ProfessionalCoverBlock({ proposal }: { proposal: ProposalData })
             {heading}
           </h2>
 
-          {/* Mobile: client full-width, then kW; sm+: row */}
-          <div className="flex flex-col xs:flex-col sm:flex-row sm:items-stretch gap-3">
-            <div
-              data-pdf-cover-client
-              className="flex-1 min-w-0 max-w-full rounded-xl border px-3.5 py-3"
-              style={{
-                background: `linear-gradient(145deg, ${PRO_NAVY_DEEP} 0%, #0a1445 100%)`,
-                borderColor: 'rgba(255,255,255,0.35)',
-                borderLeft: `3px solid ${PRO_GOLD}`,
-              }}
-            >
-              <p
-                className="text-[10px] font-bold uppercase tracking-widest mb-1"
-                style={{ color: PRO_GOLD }}
-              >
-                Client
-              </p>
-              <p className="font-extrabold text-base sm:text-xl leading-snug text-white break-words">
-                {proposal.customer.customerName || 'Valued Customer'}
-              </p>
-              {proposal.customer.location && (
-                <p className="text-white text-sm mt-1.5 leading-snug break-words">
-                  {proposal.customer.location}
-                </p>
-              )}
-              {(proposal.projectNumber != null || proposal.customerNumber) && (
-                <p className="text-white/90 text-[11px] font-mono mt-2 break-all">
-                  {proposal.projectNumber != null ? `Project #${proposal.projectNumber}` : ''}
-                  {proposal.projectNumber != null && proposal.customerNumber ? ' · ' : ''}
-                  {proposal.customerNumber ? `Customer #${proposal.customerNumber}` : ''}
-                </p>
-              )}
-            </div>
-
-            {sizeKw > 0 && (
+          {sizeKw > 0 && (
+            <div className="pt-1">
               <div
-                className="flex-shrink-0 w-[4.75rem] h-[4.75rem] sm:w-24 sm:h-24 rounded-full flex flex-col items-center justify-center border-[3px] self-center"
+                className="w-[4.75rem] h-[4.75rem] sm:w-24 sm:h-24 rounded-full flex flex-col items-center justify-center border-[3px]"
                 style={{
                   borderColor: PRO_GOLD,
                   background: `radial-gradient(circle at 32% 28%, #ffe08a 0%, ${PRO_GOLD} 42%, #d97706 100%)`,
@@ -166,8 +133,8 @@ export function ProfessionalCoverBlock({ proposal }: { proposal: ProposalData })
                   kW
                 </span>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {/*
