@@ -57,6 +57,14 @@ export async function loadCoverHeroComposited(
  * hero image and remove the CSS-only wash layer so mobile PDF viewers stay readable.
  */
 export async function applyCompositedCoverToClone(clone: HTMLElement): Promise<void> {
+  const cover = clone.querySelector('[data-pdf-section="cover"]');
+  const isProfessional = cover?.getAttribute('data-proposal-skin') === 'professional';
+  // Professional skin already uses brand-kit photography + opaque navy panel.
+  // Never overwrite that hero with the classic composited proposal_cover_hero.jpg.
+  if (isProfessional) {
+    clone.querySelectorAll('[data-pdf-cover-wash]').forEach((n) => n.remove());
+    return;
+  }
   const composited = await loadCoverHeroComposited();
   const hero = clone.querySelector<HTMLImageElement>('img[data-docx-image="cover-hero"]');
   if (hero && composited?.dataUrl) {

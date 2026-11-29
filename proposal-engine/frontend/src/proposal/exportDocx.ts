@@ -22,7 +22,7 @@ import {
 } from './proposalCopy';
 import {
   buildCommercialsWaterfall,
-  buildTechDetailCards,
+  resolveTechDetailCards,
   buildWarrantyRows,
   resolveAuthorityFees,
   resolveExclusions,
@@ -44,6 +44,7 @@ import {
 import { isOptionalSectionIncluded, type IncludedOptionalSections } from './optionalSections';
 import { normalizeSectionOrder, type SectionOrder } from './sectionOrder';
 import { ov, resolveScopeSectionsForExport } from './textOverridesApply';
+import { exportBrandColors, type ProposalSkin } from './proposalSkin';
 import type { DocxModule, DocxTableRow, ProposalData, TextOverrides } from './types';
 
 /** Private tag on Heading-2 paragraphs so reorder can find section starts. */
@@ -191,6 +192,8 @@ export function buildDocx(
   sectionOrder?: SectionOrder | string[] | null,
   /** Centered solar image on the Closing Note page. */
   closingSolarImageData?: ArrayBuffer,
+  /** Classic (default) vs Professional brochure brand tokens. */
+  skin?: ProposalSkin,
 ): import('docx').Document {
   if (!docx) {
     throw new Error('DOCX export module not loaded.');
@@ -219,15 +222,17 @@ export function buildDocx(
     ExternalHyperlink,
   } = docx;
 
-  const navy  = '0d1b3a';
+  const brand = exportBrandColors(skin ?? 'classic');
+  const navy = brand.navy;
   const white = 'FFFFFF';
+  const gold = brand.gold;
 
   const heading = (text: string) => {
     const para = new Paragraph({
       text,
       heading: HeadingLevel.HEADING_2,
       spacing: { before: 320, after: 120 },
-      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: 'C7D2FE', space: 4 } },
+      border: { bottom: { style: BorderStyle.SINGLE, size: 6, color: brand.headingBorder, space: 4 } },
     });
     // Tag for reorderDocxBodyBySectionOrder — docx Paragraphs do not expose
     // options.text after construction (text lives only in the XML tree).
@@ -393,15 +398,19 @@ export function buildDocx(
     });
 
   // Title-page wallpaper banner (Word cannot layer CSS under text like PDF/PPT).
+  // Professional: smaller framed proportion so the photo does not dwarf the letterhead.
   const coverBanner = coverHeroImageData
     ? [
         new Paragraph({
           alignment: AlignmentType.CENTER,
-          spacing: { after: 160 },
+          spacing: { after: skin === 'professional' ? 120 : 160 },
           children: [
             new ImageRun({
               data: coverHeroImageData,
-              transformation: { width: 650, height: 366 },
+              transformation:
+                skin === 'professional'
+                  ? { width: 480, height: 360 }
+                  : { width: 650, height: 366 },
               type: 'jpg',
             }),
           ],
@@ -439,15 +448,15 @@ export function buildDocx(
                   spacing: { before: 120, after: 60 },
                 }),
                 new Paragraph({
-                  children: [new TextRun({ text: 'Door No. 3329/52, Ray Bhavan, NH Bypass, Thykoodam, Kochi - 682019', size: 17, color: 'C7D2FE' })],
+                  children: [new TextRun({ text: 'Door No. 3329/52, Ray Bhavan, NH Bypass, Thykoodam, Kochi - 682019', size: 17, color: brand.mutedOnNavy })],
                   spacing: { after: 40 },
                 }),
                 new Paragraph({
-                  children: [new TextRun({ text: 'Tel: +91 7907 369 304  |  sales@rayenna.energy', size: 16, color: '93C5FD' })],
+                  children: [new TextRun({ text: 'Tel: +91 7907 369 304  |  sales@rayenna.energy', size: 16, color: brand.linkOnNavy })],
                   spacing: { after: 40 },
                 }),
                 new Paragraph({
-                  children: [new TextRun({ text: 'www.rayennaenergy.com  |  GST: 32AANCR8677A1Z6', size: 16, color: '93C5FD' })],
+                  children: [new TextRun({ text: 'www.rayennaenergy.com  |  GST: 32AANCR8677A1Z6', size: 16, color: brand.linkOnNavy })],
                   spacing: { after: 120 },
                 }),
               ],
@@ -629,7 +638,7 @@ export function buildDocx(
             new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ children: [new TextRun({ text: '25-Year Total', bold: true, size: 18, color: white })] })] }),
             new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ text: '' })] }),
             new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ text: '' })] }),
-            new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ children: [new TextRun({ text: fmtINR(rows.reduce((s, row) => s + row.savings, 0)), bold: true, size: 18, color: 'FCD34D' })], alignment: AlignmentType.RIGHT })] }),
+            new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ children: [new TextRun({ text: fmtINR(rows.reduce((s, row) => s + row.savings, 0)), bold: true, size: 18, color: gold })], alignment: AlignmentType.RIGHT })] }),
             new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ children: [new TextRun({ text: fmtINR(rows[rows.length - 1]?.cumulativeSavings ?? 0), bold: true, size: 18, color: 'FFFFFF' })], alignment: AlignmentType.RIGHT })] }),
             new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ text: '' })] }),
           ],
@@ -725,7 +734,7 @@ export function buildDocx(
                   new TableRow({
                     children: [
                       new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ children: [new TextRun({ text: 'Total', bold: true, size: 14, color: white })], alignment: AlignmentType.CENTER })] }),
-                      new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ children: [new TextRun({ text: fmtINR(rows.reduce((s, row) => s + row.savings, 0)), bold: true, size: 14, color: 'FCD34D' })], alignment: AlignmentType.RIGHT })] }),
+                      new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ children: [new TextRun({ text: fmtINR(rows.reduce((s, row) => s + row.savings, 0)), bold: true, size: 14, color: gold })], alignment: AlignmentType.RIGHT })] }),
                       new TableCell({ shading: { type: ShadingType.SOLID, color: navy }, children: [new Paragraph({ children: [new TextRun({ text: fmtINR(rows[rows.length - 1]?.cumulativeSavings ?? 0), bold: true, size: 14, color: 'FFFFFF' })], alignment: AlignmentType.RIGHT })] }),
                     ],
                   }),
@@ -866,7 +875,7 @@ export function buildDocx(
   );
 
   // ── Technical details + Commercials waterfall ──
-  const techCards = buildTechDetailCards(p, textOverrides, bomComments);
+  const techCards = resolveTechDetailCards(p, textOverrides, bomComments);
   const techDetailsSection = techCards.length
     ? [
         heading('Technical Details'),
@@ -885,28 +894,20 @@ export function buildDocx(
             children: [new TextRun({ text: c.title.toUpperCase(), bold: true, size: 20, color: navy })],
             spacing: { before: 80, after: 40 },
           }),
-          new Paragraph({
-            children: [
-              new TextRun({ text: `Manufacturer: ${c.manufacturer}`, size: 18, color: '374151' }),
-            ],
-            spacing: { after: 20 },
-          }),
-          new Paragraph({
-            children: [new TextRun({ text: `Type / rating: ${c.typeRating}`, size: 18, color: '374151' })],
-            spacing: { after: 20 },
-          }),
-          new Paragraph({
-            children: [new TextRun({ text: `Quantity: ${c.quantity}`, size: 18, color: '374151' })],
-            spacing: { after: 20 },
-          }),
-          new Paragraph({
-            children: [new TextRun({ text: `Specification: ${c.specification}`, size: 18, color: '374151' })],
-            spacing: { after: 20 },
-          }),
-          new Paragraph({
-            children: [new TextRun({ text: `Warranty: ${c.warranty}`, size: 18, color: '374151' })],
-            spacing: { after: 80 },
-          }),
+          ...c.rows.map(
+            (row) =>
+              new Paragraph({
+                children: [
+                  new TextRun({
+                    text: `${row.label}: ${row.value}`,
+                    size: 18,
+                    color: '374151',
+                  }),
+                ],
+                spacing: { after: 20 },
+              }),
+          ),
+          new Paragraph({ text: '', spacing: { after: 60 } }),
         ]),
         new Paragraph({
           children: [

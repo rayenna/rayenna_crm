@@ -20,7 +20,7 @@ import {
 } from './proposalCopy';
 import {
   buildCommercialsWaterfall,
-  buildTechDetailCards,
+  resolveTechDetailCards,
   buildWarrantyRows,
   commercialsFromProposal,
   resolveAuthorityFees,
@@ -51,17 +51,24 @@ import {
 import { ov, resolveScopeSectionsForExport } from './textOverridesApply';
 import type { ProposalData, TextOverrides } from './types';
 import { loadCoverHeroComposited } from './coverHero';
+import {
+  BRAND_KIT,
+  exportBrandColors,
+  type ProposalSkin,
+} from './proposalSkin';
 
 export { commercialsFromProposal };
 
-const NAVY = '0d1b3a';
-const GOLD = 'eab308';
 const WHITE = 'FFFFFF';
 const SLATE = '334155';
 const MUTED = '64748b';
 const LIGHT = 'F8FAFC';
 const CARD = 'EEF2FF';
 const FONT = 'Calibri';
+
+/** Classic defaults — overridden per-export when skin is Professional. */
+let NAVY = '0d1b3a';
+let GOLD = 'eab308';
 
 export function htmlToPlainText(html: string): string {
   return html
@@ -194,6 +201,7 @@ async function imageElToBuffer(img: HTMLImageElement): Promise<ArrayBuffer | und
 async function loadImages(
   container?: HTMLElement | null,
   systemType?: string | null,
+  skin: ProposalSkin = 'classic',
 ): Promise<{
   logo?: string;
   diagram?: string;
@@ -205,6 +213,7 @@ async function loadImages(
   let diagramBuf: ArrayBuffer | undefined;
   let roofBuf: ArrayBuffer | undefined;
   let closingBuf: ArrayBuffer | undefined;
+  let coverBuf: ArrayBuffer | undefined;
   if (container) {
     const logoImg =
       container.querySelector<HTMLImageElement>('[data-docx-image="logo"]') ??
@@ -217,11 +226,15 @@ async function loadImages(
     const closingImg =
       container.querySelector<HTMLImageElement>('[data-docx-image="closing-solar"]') ??
       container.querySelector<HTMLImageElement>('img[src*="closing_note_solar"]');
+    const coverImg =
+      container.querySelector<HTMLImageElement>('img[data-docx-image="cover-hero"]') ??
+      container.querySelector<HTMLImageElement>('img[data-pro-photo="cover"]');
     try {
       if (logoImg) logoBuf = await imageElToBuffer(logoImg);
       if (diagramImg) diagramBuf = await imageElToBuffer(diagramImg);
       if (roofImg) roofBuf = await imageElToBuffer(roofImg);
       if (closingImg) closingBuf = await imageElToBuffer(closingImg);
+      if (skin === 'professional' && coverImg) coverBuf = await imageElToBuffer(coverImg);
     } catch {
       /* best-effort */
     }
@@ -240,12 +253,26 @@ async function loadImages(
       /* optional */
     }
   }
-  const coverComposited = await loadCoverHeroComposited();
+  let coverHero: string | undefined;
+  if (skin === 'professional') {
+    if (!coverBuf) {
+      try {
+        const resp = await fetch(BRAND_KIT.coverPhoto);
+        if (resp.ok) coverBuf = await resp.arrayBuffer();
+      } catch {
+        /* optional */
+      }
+    }
+    coverHero = coverBuf ? arrayBufferToDataUrl(coverBuf) : undefined;
+  } else {
+    const coverComposited = await loadCoverHeroComposited();
+    coverHero = coverComposited?.dataUrl;
+  }
   return {
     logo: logoBuf ? arrayBufferToDataUrl(logoBuf) : undefined,
     diagram: diagramBuf ? arrayBufferToDataUrl(diagramBuf) : undefined,
     roof: roofBuf ? arrayBufferToDataUrl(roofBuf) : undefined,
-    coverHero: coverComposited?.dataUrl,
+    coverHero,
     closingSolar: closingBuf ? arrayBufferToDataUrl(closingBuf) : undefined,
   };
 }
@@ -349,14 +376,20 @@ export async function exportToPpt(
     customSectionsBeforeBoq?: ProposalCustomSectionBeforeBoq[];
     includedOptionalSections?: IncludedOptionalSections | null;
     sectionOrder?: SectionOrder | string[] | null;
+    skin?: ProposalSkin;
   },
 ): Promise<void> {
+  const skin = options?.skin ?? 'classic';
+  const brand = exportBrandColors(skin);
+  NAVY = brand.navy;
+  GOLD = brand.gold;
+
   const overrides = options?.textOverrides
     ? rewriteSystemTypeInOverrides(options.textOverrides, p.systemType)
     : options?.textOverrides;
   const opt = (id: Parameters<typeof isOptionalSectionIncluded>[0]) =>
     isOptionalSectionIncluded(id, options?.includedOptionalSections);
-  const images = await loadImages(options?.container, p.systemType);
+  const images = await loadImages(options?.container, p.systemType, skin);
   const capacityKw = proposalDisplayCapacityKw(p);
   const heading = proposalForHeading(capacityKw, p.systemType);
   const dateStr = new Date(p.generatedAt).toLocaleDateString('en-IN', {
@@ -390,20 +423,53 @@ export async function exportToPpt(
   // ── 1. Cover ────────────────────────────────────────────────────────────
   {
     const s = pptx.addSlide();
-    // Title-page wallpaper (composited navy wash) — matches preview/PDF/DOCX.
-    if (images.coverHero) {
+    const proCover = skin === 'professional';
+    // Classic: composited navy-wash wallpaper. Professional: navy panel + side photo.
+    if (proCover) {
+      s.background = { color: NAVY };
+      // Framed side photo fills the art column height (aligned with copy band).
+      s.addShape('roundRect', {
+        x: 8.2,
+        y: 0.55,
+        w: 4.85,
+        h: 6.4,
+        fill: { color: '070e2e' },
+        line: { color: GOLD, width: 1.25 },
+      });
+      if (images.coverHero) {
+        s.addImage({ data: images.coverHero, x: 8.35, y: 0.7, w: 4.55, h: 6.1 });
+      }
+      s.addShape('rect', {
+        x: 8.2,
+        y: 0.55,
+        w: 4.85,
+        h: 0.08,
+        fill: { color: GOLD },
+        line: { color: GOLD },
+      });
+    } else if (images.coverHero) {
       s.background = { data: images.coverHero };
+      s.addShape('rect', {
+        x: 12.55,
+        y: 0,
+        w: 0.78,
+        h: 7.5,
+        fill: { color: GOLD },
+        line: { color: GOLD },
+      });
     } else {
       s.background = { color: NAVY };
+      s.addShape('rect', {
+        x: 12.55,
+        y: 0,
+        w: 0.78,
+        h: 7.5,
+        fill: { color: GOLD },
+        line: { color: GOLD },
+      });
     }
-    s.addShape('rect', {
-      x: 12.55,
-      y: 0,
-      w: 0.78,
-      h: 7.5,
-      fill: { color: GOLD },
-      line: { color: GOLD },
-    });
+    const copyW = proCover ? 7.2 : 9.8;
+    const titleW = proCover ? 6.8 : 9.2;
     if (images.logo) {
       s.addShape('roundRect', {
         x: 0.55,
@@ -418,7 +484,7 @@ export async function exportToPpt(
     s.addText('RAYENNA ENERGY PRIVATE LIMITED', {
       x: 2.3,
       y: 0.55,
-      w: 9.8,
+      w: copyW,
       h: 0.38,
       fontFace: FONT,
       fontSize: 16,
@@ -428,7 +494,7 @@ export async function exportToPpt(
     s.addText('Door No. 3329/52, Ray Bhavan, NH Bypass, Thykoodam, Kochi – 682019', {
       x: 2.3,
       y: 0.92,
-      w: 9.8,
+      w: copyW,
       h: 0.22,
       fontFace: FONT,
       fontSize: 11,
@@ -437,7 +503,7 @@ export async function exportToPpt(
     s.addText('sales@rayenna.energy  ·  www.rayennaenergy.com', {
       x: 2.3,
       y: 1.14,
-      w: 9.8,
+      w: copyW,
       h: 0.18,
       fontFace: FONT,
       fontSize: 10,
@@ -447,7 +513,7 @@ export async function exportToPpt(
     s.addText('+91 7907 369 304', {
       x: 2.3,
       y: 1.32,
-      w: 9.8,
+      w: copyW,
       h: 0.18,
       fontFace: FONT,
       fontSize: 10,
@@ -457,7 +523,7 @@ export async function exportToPpt(
     s.addText('PROPOSAL FOR', {
       x: 0.55,
       y: 2.35,
-      w: 11.6,
+      w: copyW + 0.4,
       h: 0.28,
       fontFace: FONT,
       fontSize: 12,
@@ -468,7 +534,7 @@ export async function exportToPpt(
     s.addText(heading, {
       x: 0.55,
       y: 2.68,
-      w: 9.2,
+      w: titleW,
       h: 0.7,
       fontFace: FONT,
       fontSize: 26,
@@ -477,8 +543,9 @@ export async function exportToPpt(
     });
     const coverKw = proposalDisplayCapacityKw(p);
     if (coverKw > 0) {
+      const badgeX = proCover ? 6.15 : 10.55;
       s.addShape('ellipse', {
-        x: 10.55,
+        x: badgeX,
         y: 2.35,
         w: 1.85,
         h: 1.85,
@@ -486,7 +553,7 @@ export async function exportToPpt(
         line: { color: GOLD },
       });
       s.addText(Number.isInteger(coverKw) ? String(coverKw) : coverKw.toFixed(1), {
-        x: 10.55,
+        x: badgeX,
         y: 2.75,
         w: 1.85,
         h: 0.7,
@@ -497,7 +564,7 @@ export async function exportToPpt(
         align: 'center',
       });
       s.addText('kW', {
-        x: 10.55,
+        x: badgeX,
         y: 3.4,
         w: 1.85,
         h: 0.3,
@@ -512,7 +579,7 @@ export async function exportToPpt(
       s.addText(p.customer.location, {
         x: 0.55,
         y: 3.45,
-        w: 9.2,
+        w: titleW,
         h: 0.28,
         fontFace: FONT,
         fontSize: 14,
@@ -529,7 +596,7 @@ export async function exportToPpt(
     s.addText(meta.join('   ·   '), {
       x: 0.55,
       y: 4.25,
-      w: 11.6,
+      w: copyW + 0.4,
       h: 0.4,
       fontFace: FONT,
       fontSize: 13,
@@ -546,7 +613,7 @@ export async function exportToPpt(
         {
           x: 0.55,
           y: 4.7,
-          w: 11.6,
+          w: copyW + 0.4,
           h: 0.28,
           fontFace: FONT,
           fontSize: 12,
@@ -558,16 +625,16 @@ export async function exportToPpt(
     s.addText(`Ref  ${p.refNumber}`, {
       x: 0.55,
       y: 6.55,
-      w: 7,
+      w: proCover ? 4.5 : 7,
       h: 0.28,
       fontFace: FONT,
       fontSize: 12,
       color: GOLD,
     });
     s.addText(dateStr, {
-      x: 7.6,
+      x: proCover ? 5.2 : 7.6,
       y: 6.55,
-      w: 4.5,
+      w: proCover ? 2.6 : 4.5,
       h: 0.28,
       fontFace: FONT,
       fontSize: 12,
@@ -1346,18 +1413,21 @@ export async function exportToPpt(
   // ── Technical Details ───────────────────────────────────────────────────
   sectionBuilders['technical-details'] = () => {
     if (!opt('technical-details')) return;
-    const cards = buildTechDetailCards(p, overrides, options?.bomComments);
+    const cards = resolveTechDetailCards(p, overrides, options?.bomComments);
     if (cards.length) {
       const s = newSlide();
       addSectionTitle(s, 'Technical Details', 'Components');
       cards.slice(0, 4).forEach((c, i) => {
         const x = 0.5 + (i % 2) * 6.2;
         const y = 1.25 + Math.floor(i / 2) * 2.7;
+        const rowLines = c.rows.map((r) => `${r.label}: ${r.value}`);
+        const bodyH = Math.min(2.0, 0.35 + rowLines.length * 0.28);
+        const boxH = Math.min(2.55, 0.5 + bodyH);
         s.addShape('roundRect', {
           x,
           y,
           w: 5.95,
-          h: 2.5,
+          h: boxH,
           fill: { color: LIGHT },
           rectRadius: 0.08,
         });
@@ -1378,24 +1448,16 @@ export async function exportToPpt(
           color: GOLD,
           bold: true,
         });
-        s.addText(
-          [
-            `Manufacturer: ${c.manufacturer}`,
-            `Type: ${c.typeRating}`,
-            `Qty: ${c.quantity}`,
-            `Spec: ${c.specification}`,
-            `Warranty: ${c.warranty}`,
-          ].join('\n'),
-          {
-            x: x + 0.2,
-            y: y + 0.55,
-            w: 5.55,
-            h: 1.8,
-            fontFace: FONT,
-            fontSize: 12,
-            color: SLATE,
-          },
-        );
+        s.addText(rowLines.join('\n'), {
+          x: x + 0.2,
+          y: y + 0.55,
+          w: 5.55,
+          h: bodyH,
+          fontFace: FONT,
+          fontSize: 12,
+          color: SLATE,
+          valign: 'top',
+        });
       });
       s.addText(techDetailsFootnote(overrides), {
         x: 0.5,

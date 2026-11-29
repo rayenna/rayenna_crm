@@ -46,6 +46,60 @@ describe('PROPOSAL_PRINT_CSS', () => {
     );
   });
 
+  it('forces Professional cover into a print-safe two-column table', () => {
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pdf-section="cover"\]\[data-proposal-skin="professional"\]\s*\.pro-cover-row[\s\S]*display:\s*table\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pdf-section="cover"\]\[data-proposal-skin="professional"\]\s*\.pro-cover-copy[\s\S]*display:\s*table-cell\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pdf-section="cover"\]\[data-proposal-skin="professional"\]\s*\.pro-cover-art[\s\S]*display:\s*table-cell\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pro-cover-art-frame[\s\S]*height:\s*320px\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /img\[data-pro-photo="cover"\][\s\S]*object-fit:\s*cover\s*!important/,
+    );
+  });
+
+  it('keeps Professional About/Process photos as flow blocks in print', () => {
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pro-photo-unit\][\s\S]*page-break-inside:\s*avoid\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pro-about-photo-stage[\s\S]*height:\s*380px\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /img\[data-pro-photo="process"\][\s\S]*height:\s*96px\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pro-about-caption[\s\S]*position:\s*static\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pro-about-row[\s\S]*display:\s*table\s*!important/,
+    );
+  });
+
+  it('applies Phase 2 Professional navy/gold section chrome in print', () => {
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-proposal-skin="professional"\]\s*\.pdf-section-heading\s*h2[\s\S]*color:\s*#0a1445\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pro-closing\s*\.pdf-section-heading\s*h2[\s\S]*color:\s*#0a1445\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pro-financial[\s\S]*h2[\s\S]*color:\s*#0a1445\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pro-offer-card[\s\S]*border-left:\s*3px\s+solid\s+#fdb813/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pro-offer-card[\s\S]*box-shadow:\s*none\s*!important/,
+    );
+  });
+
   it('prints the cover hero wallpaper without the global img max-height clamp', () => {
     expect(PROPOSAL_PRINT_CSS).toMatch(
       /img\[data-docx-image="cover-hero"\][\s\S]*max-height:\s*none\s*!important/,
@@ -131,6 +185,13 @@ describe('PROPOSAL_PRINT_CSS', () => {
     );
   });
 
+  it('Professional offer cards use border-left accent, not print box-shadow', () => {
+    const offerRule = PROPOSAL_PRINT_CSS.match(/\.pro-offer-card\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(offerRule).toMatch(/box-shadow:\s*none\s*!important/);
+    expect(offerRule).toMatch(/border-left:\s*3px\s+solid\s+#fdb813/);
+    expect(offerRule).not.toMatch(/box-shadow:\s*inset/);
+  });
+
   it('does not force a page break before Commercials (follows BOQ)', () => {
     expect(PROPOSAL_PRINT_CSS).toMatch(
       /\[data-pdf-section="commercials"\][\s\S]*page-break-before:\s*auto\s*!important/,
@@ -166,9 +227,12 @@ describe('PROPOSAL_PRINT_CSS', () => {
     expect(PROPOSAL_PRINT_CSS).toMatch(
       /\[data-pdf-cover-wash\][\s\S]{0,80}display:\s*none\s*!important/,
     );
-    expect(PROPOSAL_PRINT_CSS).toMatch(
-      /\[data-pdf-cover-client\][\s\S]{0,200}background(?:-color)?:\s*#0d1b3a\s*!important/,
-    );
+    const clientRule =
+      PROPOSAL_PRINT_CSS.match(/\[data-pdf-cover-client\]\s*\{[^}]*\}/)?.[0] ?? '';
+    expect(clientRule).toMatch(/background(?:-color)?:\s*#0d1b3a\s*!important/);
+    expect(clientRule).toMatch(/border-left:\s*3px\s+solid\s+#fbbf24/);
+    expect(clientRule).toMatch(/box-shadow:\s*none\s*!important/);
+    expect(clientRule).not.toMatch(/box-shadow:\s*inset/);
   });
 
   it('keeps Warranty table and Authority fees footnote from splitting into empty framed gaps', () => {

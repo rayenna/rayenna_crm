@@ -250,7 +250,9 @@ export function rewriteCapacityInOverrides(
 
 export function parseStoredProposalView(raw: unknown): ProposalData | null {
   if (!raw || typeof raw !== 'object') return null;
-  const r = raw as Partial<ProposalData>;
+  const r = { ...(raw as Record<string, unknown>) };
+  // Skin rides on proposalView for sync; strip before treating as ProposalData.
+  delete r.peProposalSkin;
   if (typeof r.refNumber !== 'string' || typeof r.generatedAt !== 'string') return null;
-  return r as ProposalData;
+  return r as unknown as ProposalData;
 }

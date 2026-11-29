@@ -573,6 +573,7 @@ export default function Layout({ children }: { children: React.ReactNode }) {
         className={`max-w-7xl mx-auto sm:px-4 md:px-6 lg:px-8 ${
           pathname === '/proposal' ? 'px-0 py-2 sm:py-6' : 'px-2 py-4 sm:py-6'
         }`}
+        style={{ scrollMarginTop: '4.5rem' }}
       >
         {children}
       </main>

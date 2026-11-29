@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useMemo, type ReactNode } from 'react';
+import { useState, useRef, useEffect, useMemo, useCallback, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import { pageBanner, pageShell } from '../components/ui/chrome';
@@ -39,6 +39,22 @@ import { restoreProposalDocumentFields } from '../lib/proposalDocumentPersist';
 import { exportToPdf } from '../proposal/exportPdf';
 import { exportToPpt } from '../proposal/exportPpt';
 import { ProposalToolbar, type ProposalExportKind } from '../proposal/ProposalToolbar';
+import {
+  writeStoredProposalSkin,
+  attachSkinToProposalView,
+  resolveProposalSkin,
+  type ProposalSkin,
+  PRO_NAVY,
+} from '../proposal/proposalSkin';
+import {
+  ProfessionalCoverBlock,
+  ProfessionalAboutBlock,
+  ProfessionalProcessBlock,
+  ProfessionalExecutiveSummaryBlock,
+  ProfessionalWhatWeOfferBlock,
+  ProfessionalFinancialBlock,
+  ProfessionalClosingBlock,
+} from '../proposal/professional';
 import { ActiveCustomerBanner } from '../components/ActiveCustomerBanner';
 import {
   extractMergedProposalTextOverrides,
@@ -217,6 +233,14 @@ export default function ProposalPreview() {
   const [shareUseCustomValidity, setShareUseCustomValidity] = useState(false);
   const [shareExpiryDate, setShareExpiryDate]      = useState('');
   const [shareLinkCopied, setShareLinkCopied]      = useState(false);
+  /** Classic is the default view; Professional only after explicit toggle (or saved on project). */
+  const [proposalSkin, setProposalSkin] = useState<ProposalSkin>('classic');
+
+  const handleProposalSkinChange = useCallback((skin: ProposalSkin) => {
+    setProposalSkin(skin);
+    writeStoredProposalSkin(skin);
+    shareHtmlCacheRef.current = null;
+  }, []);
   const [displayTextOverrides, setDisplayTextOverrides] = useState<Record<string, string | undefined>>({});
   const [customSectionsBeforeBoq, setCustomSectionsBeforeBoq] = useState<ProposalCustomSectionBeforeBoq[]>([]);
   const customSectionsRef = useRef<CustomSectionsBeforeBoqHandle>(null);
@@ -280,6 +304,8 @@ export default function ProposalPreview() {
       setCustomSectionsBeforeBoq([]);
       setIncludedOptionalSections(defaultIncludedOptionalSections());
       setSectionOrder(defaultSectionOrder());
+      setProposalSkin('classic');
+      writeStoredProposalSkin('classic');
     };
 
     void (async () => {
@@ -351,6 +377,12 @@ export default function ProposalPreview() {
         normalizeIncludedOptionalSections(saved.includedOptionalSections),
       );
       setSectionOrder(normalizeSectionOrder(saved.sectionOrder));
+      const skin = resolveProposalSkin({
+        artifactSkin: saved.proposalSkin,
+        proposalView: saved.proposalView,
+      });
+      setProposalSkin(skin);
+      writeStoredProposalSkin(skin);
     })();
     return () => {
       cancelled = true;
@@ -596,7 +628,11 @@ export default function ProposalPreview() {
       customSectionsBeforeBoq: customSectionsSnapshot,
       includedOptionalSections: { ...includedOptionalSections },
       sectionOrder: [...sectionOrder],
-      proposalView: cloneProposalForStorage(proposal),
+      proposalSkin,
+      proposalView: attachSkinToProposalView(
+        cloneProposalForStorage(proposal),
+        proposalSkin,
+      ),
       includeRoofLayout: includeRoofSnap,
       roofLayout: includeRoofSnap ? (roofLayoutSnap ?? null) : null,
     };
@@ -817,7 +853,11 @@ export default function ProposalPreview() {
         ...activeCustomer.proposal,
         summary: execSummary(next).slice(0, 200),
         textOverrides: Object.keys(textOverrides).length > 0 ? textOverrides : undefined,
-        proposalView: cloneProposalForStorage(next),
+        proposalSkin,
+        proposalView: attachSkinToProposalView(
+          cloneProposalForStorage(next),
+          proposalSkin,
+        ),
       };
       const result = await saveProjectArtifacts(
         activeCustomer.id,
@@ -1031,7 +1071,11 @@ export default function ProposalPreview() {
         ),
         includedOptionalSections: sectionsIncluded,
         sectionOrder: orderNormalized,
-        proposalView: cloneProposalForStorage(p),
+        proposalSkin,
+        proposalView: attachSkinToProposalView(
+          cloneProposalForStorage(p),
+          proposalSkin,
+        ),
         includeRoofLayout: options.includeRoofLayout,
         roofLayout: null,
       };
@@ -1336,14 +1380,37 @@ export default function ProposalPreview() {
 
     switch (id) {
       case 'about-rayenna':
-        return wrapSectionChrome(id, <><Divider /><AboutRayennaBlock /></>);
+        return wrapSectionChrome(
+          id,
+          <>
+            <Divider />
+            {proposalSkin === 'professional' ? <ProfessionalAboutBlock /> : <AboutRayennaBlock />}
+          </>,
+        );
       case 'what-we-offer':
         return wrapSectionChrome(
           id,
-          <><Divider /><WhatWeOfferBlock systemType={doc.systemType} /></>,
+          <>
+            <Divider />
+            {proposalSkin === 'professional' ? (
+              <ProfessionalWhatWeOfferBlock systemType={doc.systemType} />
+            ) : (
+              <WhatWeOfferBlock systemType={doc.systemType} />
+            )}
+          </>,
         );
       case 'financial-benefits':
-        return wrapSectionChrome(id, <><Divider /><FinancialBenefitsBlock proposal={doc} /></>);
+        return wrapSectionChrome(
+          id,
+          <>
+            <Divider />
+            {proposalSkin === 'professional' ? (
+              <ProfessionalFinancialBlock proposal={doc} />
+            ) : (
+              <FinancialBenefitsBlock proposal={doc} />
+            )}
+          </>,
+        );
       case 'environmental-impact':
         return showOptional('environmental-impact')
           ? wrapSectionChrome(id, <><Divider /><EnvironmentalImpactBlock proposal={doc} /></>)
@@ -1354,7 +1421,13 @@ export default function ProposalPreview() {
       }
       case 'our-process':
         return showOptional('our-process')
-          ? wrapSectionChrome(id, <><Divider /><OurProcessBlock /></>)
+          ? wrapSectionChrome(
+            id,
+            <>
+              <Divider />
+              {proposalSkin === 'professional' ? <ProfessionalProcessBlock /> : <OurProcessBlock />}
+            </>,
+          )
           : null;
       case 'scope-of-work':
         return wrapSectionChrome(id, <><Divider /><ScopeOfWorkBlock proposal={doc} /></>);
@@ -1467,7 +1540,11 @@ export default function ProposalPreview() {
           id,
           <>
             <Divider />
-            <ClosingNoteBlock proposal={doc} />
+            {proposalSkin === 'professional' ? (
+              <ProfessionalClosingBlock proposal={doc} />
+            ) : (
+              <ClosingNoteBlock proposal={doc} />
+            )}
           </>,
         );
       case 'subsidy-disclaimer':
@@ -1538,6 +1615,7 @@ export default function ProposalPreview() {
           sectionsForExport,
           includedOptionalSections,
           sectionOrder,
+          proposalSkin,
         );
       } else {
         await exportToPpt(p, {
@@ -1548,6 +1626,7 @@ export default function ProposalPreview() {
           customSectionsBeforeBoq: sectionsForExport,
           includedOptionalSections,
           sectionOrder,
+          skin: proposalSkin,
         });
       }
     } finally {
@@ -1911,6 +1990,8 @@ export default function ProposalPreview() {
       onRegenerate={handleRegenerate}
       onSave={() => void handleSave()}
       onSaveAndClose={() => void handleSaveAndClose()}
+      proposalSkin={proposalSkin}
+      onProposalSkinChange={handleProposalSkinChange}
     />
   );
 
@@ -1953,6 +2034,7 @@ export default function ProposalPreview() {
             <div
               ref={printRef}
               id="proposal-print-root"
+              data-proposal-skin={proposalSkin}
               className={`bg-white rounded-none sm:rounded-2xl border shadow-sm min-w-0 max-w-full overflow-hidden print:overflow-visible transition-all ${
                 isEditing
                   ? 'border-amber-300 ring-2 ring-amber-200'
@@ -1984,15 +2066,34 @@ export default function ProposalPreview() {
               )}
               {/* Cover + contact strip share page 1 in PDF (see PROPOSAL_PRINT_CSS). */}
               <div data-pdf-section="cover-first-page" className="pdf-cover-first-page">
-                <ProposalCoverBlock proposal={proposalForDoc ?? proposal} />
+                {proposalSkin === 'professional' ? (
+                  <ProfessionalCoverBlock proposal={proposalForDoc ?? proposal} />
+                ) : (
+                  <ProposalCoverBlock proposal={proposalForDoc ?? proposal} />
+                )}
 
                 {/* Compact contact strip */}
                 <div
                   data-pdf-section="contact-strip"
-                  className="px-3 sm:px-6 md:px-8 py-2.5 border-b border-primary-100 bg-slate-50 text-[10px] sm:text-xs text-secondary-600 flex flex-wrap gap-x-3 gap-y-1 justify-between"
+                  className={
+                    proposalSkin === 'professional'
+                      ? 'px-3 sm:px-6 md:px-8 py-2.5 border-b text-[10px] sm:text-xs flex flex-col sm:flex-row flex-wrap gap-x-3 gap-y-1 justify-between min-w-0'
+                      : 'px-3 sm:px-6 md:px-8 py-2.5 border-b border-primary-100 bg-slate-50 text-[10px] sm:text-xs text-secondary-600 flex flex-col sm:flex-row flex-wrap gap-x-3 gap-y-1 justify-between min-w-0'
+                  }
+                  style={
+                    proposalSkin === 'professional'
+                      ? {
+                          backgroundColor: PRO_NAVY,
+                          borderColor: 'rgba(253,184,19,0.35)',
+                          color: 'rgba(255,255,255,0.92)',
+                        }
+                      : undefined
+                  }
                 >
-                  <span>Rayenna Energy · Kochi · GST 32AANCR8677A1Z6</span>
-                  <span>+91 7907 369 304 · sales@rayenna.energy · www.rayennaenergy.com</span>
+                  <span className="min-w-0 break-words">Rayenna Energy · Kochi · GST 32AANCR8677A1Z6</span>
+                  <span className="min-w-0 break-all sm:break-words">
+                    +91 7907 369 304 · sales@rayenna.energy · www.rayennaenergy.com
+                  </span>
                 </div>
               </div>
 
@@ -2024,7 +2125,11 @@ export default function ProposalPreview() {
                 )}
 
                 <Divider />
-                <ExecutiveSummaryBlock proposal={proposalForDoc ?? proposal} />
+                {proposalSkin === 'professional' ? (
+                  <ProfessionalExecutiveSummaryBlock proposal={proposalForDoc ?? proposal} />
+                ) : (
+                  <ExecutiveSummaryBlock proposal={proposalForDoc ?? proposal} />
+                )}
                 {canWrite && (
                   <div
                     className={`print-hide mb-6 rounded-xl px-4 py-3 space-y-2 border ${

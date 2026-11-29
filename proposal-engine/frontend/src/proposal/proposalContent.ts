@@ -49,14 +49,77 @@ export interface AuthorityFeeRow {
   amount: number | null;
 }
 
+export interface TechDetailRow {
+  label: string;
+  value: string;
+}
+
 export interface TechDetailCard {
   id: string;
   title: string;
+  /** Editable label/value rows shown in each sub-table. */
+  rows: TechDetailRow[];
+  /** Convenience mirrors of common rows (seed + warranty helpers). */
   manufacturer: string;
   typeRating: string;
   quantity: string;
   specification: string;
   warranty: string;
+}
+
+const TECH_CARD_MAX = 24;
+const TECH_ROW_MAX = 20;
+
+const DEFAULT_TECH_ROW_LABELS = [
+  'Manufacturer',
+  'Type / rating',
+  'Quantity',
+  'Specification',
+  'Warranty',
+] as const;
+
+export function techCardValue(
+  card: TechDetailCard,
+  label: string,
+  fallback = '—',
+): string {
+  const want = label.trim().toLowerCase();
+  const hit = card.rows.find((r) => r.label.trim().toLowerCase() === want);
+  const v = (hit?.value ?? '').trim();
+  return v || fallback;
+}
+
+function rowsFromFixedFields(c: {
+  manufacturer: string;
+  typeRating: string;
+  quantity: string;
+  specification: string;
+  warranty: string;
+}): TechDetailRow[] {
+  return [
+    { label: 'Manufacturer', value: c.manufacturer },
+    { label: 'Type / rating', value: c.typeRating },
+    { label: 'Quantity', value: c.quantity },
+    { label: 'Specification', value: c.specification },
+    { label: 'Warranty', value: c.warranty },
+  ];
+}
+
+function withTechRows(
+  c: Omit<TechDetailCard, 'rows'> & { rows?: TechDetailRow[] },
+): TechDetailCard {
+  const rows = c.rows?.length
+    ? c.rows
+    : rowsFromFixedFields(c);
+  return {
+    ...c,
+    rows,
+    manufacturer: techCardValue({ ...c, rows } as TechDetailCard, 'Manufacturer', c.manufacturer),
+    typeRating: techCardValue({ ...c, rows } as TechDetailCard, 'Type / rating', c.typeRating),
+    quantity: techCardValue({ ...c, rows } as TechDetailCard, 'Quantity', c.quantity),
+    specification: techCardValue({ ...c, rows } as TechDetailCard, 'Specification', c.specification),
+    warranty: techCardValue({ ...c, rows } as TechDetailCard, 'Warranty', c.warranty),
+  };
 }
 
 export interface WarrantyTableRow {
@@ -350,7 +413,8 @@ export function buildTechDetailCards(
   const moduleNote = categoryNote(bomComments, 'pv-modules');
   const inverterNote = categoryNote(bomComments, 'inverters');
 
-  const cards: TechDetailCard[] = [];
+  type SeedCard = Omit<TechDetailCard, 'rows'>;
+  const cards: SeedCard[] = [];
 
   if (modules.length || panelBrand || moduleNote) {
     const { manufacturer, specification } = manufacturerAndSpecFromNotesAndRows(
@@ -423,14 +487,76 @@ export function buildTechDetailCards(
   }
 
   const map = omap(textOverrides);
-  return cards.map((c) => ({
-    ...c,
-    manufacturer: ov(map, `tech-${c.id}-manufacturer`, c.manufacturer),
-    typeRating: ov(map, `tech-${c.id}-type`, c.typeRating),
-    quantity: ov(map, `tech-${c.id}-qty`, c.quantity),
-    specification: ov(map, `tech-${c.id}-spec`, c.specification),
-    warranty: ov(map, `tech-${c.id}-warranty`, c.warranty),
-  }));
+  return cards.map((c) =>
+    withTechRows({
+      ...c,
+      manufacturer: ov(map, `tech-${c.id}-manufacturer`, c.manufacturer),
+      typeRating: ov(map, `tech-${c.id}-type`, c.typeRating),
+      quantity: ov(map, `tech-${c.id}-qty`, c.quantity),
+      specification: ov(map, `tech-${c.id}-spec`, c.specification),
+      warranty: ov(map, `tech-${c.id}-warranty`, c.warranty),
+    }),
+  );
+}
+
+/**
+ * Resolve Technical Details sub-tables for preview/export.
+ * When `tech-card-count` is present (Edit Mode save), rebuild from that structure
+ * so add/rename/delete of cards and rows survives across devices.
+ */
+export function resolveTechDetailCards(
+  p: ProposalData,
+  textOverrides?: OverrideMap,
+  bomComments?: Record<string, string> | null,
+): TechDetailCard[] {
+  const map = omap(textOverrides);
+  const countRaw = map?.['tech-card-count'];
+  if (countRaw == null || String(countRaw).trim() === '') {
+    return buildTechDetailCards(p, textOverrides, bomComments);
+  }
+
+  const n = Number.parseInt(String(countRaw).trim(), 10);
+  if (!Number.isFinite(n) || n <= 0) return [];
+  const count = Math.min(n, TECH_CARD_MAX);
+  const seeded = buildTechDetailCards(p, null, bomComments);
+
+  const cards: TechDetailCard[] = [];
+  for (let i = 0; i < count; i++) {
+    const seed = seeded[i];
+    const id = ov(map, `tech-card-${i}-id`, seed?.id ?? `custom-${i + 1}`);
+    const title = ov(map, `tech-card-${i}-title`, seed?.title ?? `Component ${i + 1}`);
+    const rowCountRaw = map?.[`tech-card-${i}-row-count`];
+    let rowCount = seed?.rows.length ?? DEFAULT_TECH_ROW_LABELS.length;
+    if (rowCountRaw != null && String(rowCountRaw).trim() !== '') {
+      const rn = Number.parseInt(String(rowCountRaw).trim(), 10);
+      if (Number.isFinite(rn) && rn >= 0) rowCount = Math.min(rn, TECH_ROW_MAX);
+    }
+
+    const rows: TechDetailRow[] = [];
+    for (let j = 0; j < rowCount; j++) {
+      const seedRow = seed?.rows[j];
+      const defaultLabel = seedRow?.label ?? DEFAULT_TECH_ROW_LABELS[j] ?? `Field ${j + 1}`;
+      const defaultValue = seedRow?.value ?? '';
+      rows.push({
+        label: ov(map, `tech-card-${i}-row-${j}-label`, defaultLabel),
+        value: ov(map, `tech-card-${i}-row-${j}-value`, defaultValue),
+      });
+    }
+
+    cards.push(
+      withTechRows({
+        id,
+        title,
+        rows,
+        manufacturer: '—',
+        typeRating: '—',
+        quantity: '—',
+        specification: '—',
+        warranty: '—',
+      }),
+    );
+  }
+  return cards;
 }
 
 export function techDetailsFootnote(textOverrides?: OverrideMap): string {
@@ -442,16 +568,21 @@ export function buildWarrantyRows(
   textOverrides?: OverrideMap,
   bomComments?: Record<string, string> | null,
 ): WarrantyTableRow[] {
-  const tech = buildTechDetailCards(p, null, bomComments);
+  const tech = resolveTechDetailCards(p, textOverrides, bomComments);
   const moduleCard = tech.find((c) => c.id === 'modules');
   const inverterCard = tech.find((c) => c.id === 'inverter');
 
+  const moduleMfr = moduleCard ? techCardValue(moduleCard, 'Manufacturer') : '—';
+  const moduleWar = moduleCard ? techCardValue(moduleCard, 'Warranty') : '—';
+  const inverterMfr = inverterCard ? techCardValue(inverterCard, 'Manufacturer') : '—';
+  const inverterWar = inverterCard ? techCardValue(inverterCard, 'Warranty') : '—';
+
   const moduleDetail = moduleCard
-    ? `${moduleCard.manufacturer !== '—' ? `${moduleCard.manufacturer}: ` : ''}${moduleCard.warranty}`
+    ? `${moduleMfr !== '—' ? `${moduleMfr}: ` : ''}${moduleWar}`
     : '12 Year product warranty and 30 year performance warranty for PV modules.';
 
   const inverterDetail = inverterCard
-    ? `${inverterCard.manufacturer !== '—' ? `${inverterCard.manufacturer}: ` : ''}${inverterCard.warranty}`
+    ? `${inverterMfr !== '—' ? `${inverterMfr}: ` : ''}${inverterWar}`
     : '10 Years warranty for Inverter.';
 
   const rows: WarrantyTableRow[] = [

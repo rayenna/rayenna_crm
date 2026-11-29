@@ -23,7 +23,6 @@ import {
 } from './proposalCopy';
 import {
   buildCommercialsWaterfall,
-  buildTechDetailCards,
   buildWarrantyRows,
   resolveAuthorityFees,
   resolveExclusions,
@@ -31,8 +30,11 @@ import {
   resolveOfferValidity,
   resolvePaymentMilestones,
   resolveRaciRows,
+  resolveTechDetailCards,
   subsidyCreditNote,
   techDetailsFootnote,
+  type TechDetailCard,
+  type TechDetailRow,
 } from './proposalContent';
 import {
   proposalForHeading,
@@ -99,7 +101,7 @@ function useUncontrolledDocSection(text: string, isEditing: boolean) {
 type EditableTag = 'p' | 'div' | 'span' | 'h2' | 'h3';
 
 /** Any narrative field — uncontrolled while Edit is on so Save cannot snap text back. */
-function EditableText({
+export function EditableText({
   sectionKey,
   as: Tag = 'p',
   className,
@@ -169,7 +171,7 @@ function EditableListItemText({ text, isEditing }: { text: string; isEditing: bo
   );
 }
 
-function OverriddenParagraph({
+export function OverriddenParagraph({
   sectionKey,
   className,
   children,
@@ -185,7 +187,7 @@ function OverriddenParagraph({
   );
 }
 
-function OverriddenDiv({
+export function OverriddenDiv({
   sectionKey,
   className,
   children,
@@ -250,6 +252,7 @@ export async function exportToDocx(
   customSectionsBeforeBoq?: ProposalCustomSectionBeforeBoq[],
   includedOptionalSections?: Record<string, boolean> | null,
   sectionOrder?: string[] | null,
+  skin?: import('./proposalSkin').ProposalSkin,
 ): Promise<void> {
   const docx = await import('docx');
 
@@ -332,8 +335,31 @@ export async function exportToDocx(
     );
   }
 
-  const { loadCoverHeroComposited } = await import('./coverHero');
-  const coverHero = await loadCoverHeroComposited();
+  let coverHeroImageData: ArrayBuffer | undefined;
+  if (skin === 'professional') {
+    // Professional: brand-kit cover photo (same as Preview), not classic navy-wash hero.
+    try {
+      const coverImg =
+        container?.querySelector<HTMLImageElement>('img[data-docx-image="cover-hero"]') ??
+        container?.querySelector<HTMLImageElement>('img[data-pro-photo="cover"]');
+      if (coverImg) coverHeroImageData = await imageElementToArrayBuffer(coverImg);
+    } catch {
+      /* fall through */
+    }
+    if (!coverHeroImageData) {
+      try {
+        const { BRAND_KIT } = await import('./proposalSkin');
+        const resp = await fetch(BRAND_KIT.coverPhoto);
+        if (resp.ok) coverHeroImageData = await resp.arrayBuffer();
+      } catch {
+        /* optional */
+      }
+    }
+  } else {
+    const { loadCoverHeroComposited } = await import('./coverHero');
+    const coverHero = await loadCoverHeroComposited();
+    coverHeroImageData = coverHero?.arrayBuffer;
+  }
 
   const doc = buildDocx(
     p,
@@ -347,9 +373,10 @@ export async function exportToDocx(
     posterById,
     docx,
     includedOptionalSections,
-    coverHero?.arrayBuffer,
+    coverHeroImageData,
     sectionOrder,
     closingSolarImageData,
+    skin,
   );
   const blob = await docx.Packer.toBlob(doc);
   const url = URL.createObjectURL(blob);
@@ -1004,7 +1031,7 @@ export function RoofLayoutBlock({ layout, systemSizeKw }: { layout: AiRoofLayout
                 alt="Proposed rooftop solar layout"
                 crossOrigin="anonymous"
                 className="w-full h-auto max-w-full block"
-                style={{ maxHeight: 'min(520px, 72vh)', objectFit: 'contain', background: '#f1f5f9' }}
+                style={{ maxHeight: 'min(520px, 72vh)', objectFit: 'contain', background: 'transparent' }}
               />
             ) : (
               <div className="h-48 flex items-center justify-center text-xs text-secondary-400">
@@ -1769,6 +1796,25 @@ export function PaymentMilestonesBlock() {
   );
 }
 
+type TechDraftCard = {
+  key: string;
+  id: string;
+  title: string;
+  rows: TechDetailRow[];
+};
+
+const TECH_UI_CARD_MAX = 24;
+const TECH_UI_ROW_MAX = 20;
+
+function techCardsToDraft(cards: TechDetailCard[]): TechDraftCard[] {
+  return cards.map((c, i) => ({
+    key: `tech-seed-${c.id}-${i}`,
+    id: c.id,
+    title: c.title,
+    rows: c.rows.map((r) => ({ label: r.label, value: r.value })),
+  }));
+}
+
 export function TechnicalDetailsBlock({
   proposal,
   bomComments,
@@ -1777,64 +1823,189 @@ export function TechnicalDetailsBlock({
   bomComments?: Record<string, string>;
 }) {
   const map = React.useContext(ProposalTextOverridesContext);
-  const cards = buildTechDetailCards(proposal, map, bomComments);
-  if (!cards.length) return null;
+  const isEditing = React.useContext(ProposalEditingContext);
+  const resolved = resolveTechDetailCards(proposal, map, bomComments);
   const footnote = techDetailsFootnote(map);
+
+  const [draftCards, setDraftCards] = useState<TechDraftCard[] | null>(null);
+
+  React.useLayoutEffect(() => {
+    if (isEditing && draftCards === null) {
+      setDraftCards(techCardsToDraft(resolved));
+    }
+    if (!isEditing && draftCards !== null) {
+      setDraftCards(null);
+    }
+  }, [isEditing, draftCards, resolved]);
+
+  const viewCards = techCardsToDraft(resolved);
+  const cards: TechDraftCard[] = isEditing ? (draftCards ?? viewCards) : viewCards;
+
+  if (!cards.length && !isEditing) return null;
+
+  const addCard = () => {
+    setDraftCards((prev) => {
+      const base = prev ?? viewCards;
+      if (base.length >= TECH_UI_CARD_MAX) return base;
+      const n = base.length + 1;
+      return [
+        ...base,
+        {
+          key: `tech-new-${Date.now()}`,
+          id: `custom-${n}`,
+          title: `Component ${n}`,
+          rows: [
+            { label: 'Manufacturer', value: '—' },
+            { label: 'Type / rating', value: '—' },
+            { label: 'Quantity', value: '—' },
+            { label: 'Specification', value: '—' },
+            { label: 'Warranty', value: '—' },
+          ],
+        },
+      ];
+    });
+  };
+
+  const deleteCard = (index: number) => {
+    setDraftCards((prev) => (prev ?? viewCards).filter((_, i) => i !== index));
+  };
+
+  const addRow = (cardIndex: number) => {
+    setDraftCards((prev) => {
+      const base = [...(prev ?? viewCards)];
+      const card = base[cardIndex];
+      if (!card || card.rows.length >= TECH_UI_ROW_MAX) return prev ?? viewCards;
+      base[cardIndex] = {
+        ...card,
+        rows: [...card.rows, { label: `Field ${card.rows.length + 1}`, value: '—' }],
+      };
+      return base;
+    });
+  };
+
+  const deleteRow = (cardIndex: number, rowIndex: number) => {
+    setDraftCards((prev) => {
+      const base = [...(prev ?? viewCards)];
+      const card = base[cardIndex];
+      if (!card) return prev ?? viewCards;
+      base[cardIndex] = {
+        ...card,
+        rows: card.rows.filter((_, j) => j !== rowIndex),
+      };
+      return base;
+    });
+  };
 
   return (
     <div className="mb-0 pdf-section" data-pdf-section="technical-details">
-      <div className="flex items-center gap-3 mb-4">
+      <div className="flex items-center gap-3 mb-4 pdf-section-heading" data-pdf-keep="section-heading">
         <div className="w-1 rounded-full flex-shrink-0" style={{ background: '#0369a1', height: '28px' }} />
         <span className="text-lg leading-none">🔩</span>
-        <h2 className="text-base font-extrabold uppercase tracking-widest" style={{ color: '#0369a1' }}>Technical Details</h2>
+        <h2 className="text-base font-extrabold uppercase tracking-widest" style={{ color: '#0369a1' }}>
+          Technical Details
+        </h2>
       </div>
       <p className="text-xs text-secondary-600 mb-3">
         Major components proposed for this installation. Full quantities and notes follow in the Bill of Quantities.
+        {isEditing
+          ? ' Add, rename, or delete sub-tables and rows — the grid reflows automatically. Changes apply to Classic and Professional after Save.'
+          : ''}
       </p>
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        {cards.map((c) => (
+
+      {/* Structure meta for Save / cross-device sync (same pattern as RACI). */}
+      <span data-docx-section="tech-card-count" className="sr-only">
+        {cards.length}
+      </span>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+        {cards.map((c, i) => (
           <div
-            key={c.id}
-            className="rounded-xl border border-sky-100 bg-sky-50/40 overflow-hidden"
+            key={c.key}
+            className="rounded-xl border border-sky-100 bg-sky-50/40 overflow-hidden min-w-0"
           >
-            <div className="px-4 py-2 bg-sky-800 text-white text-xs font-extrabold uppercase tracking-wider">
-              {c.title}
+            <span data-docx-section={`tech-card-${i}-id`} className="sr-only">
+              {c.id}
+            </span>
+            <span data-docx-section={`tech-card-${i}-row-count`} className="sr-only">
+              {c.rows.length}
+            </span>
+
+            <div className="px-3 sm:px-4 py-2 bg-sky-800 text-white flex items-center gap-2 min-w-0">
+              <EditableText
+                sectionKey={`tech-card-${i}-title`}
+                as="span"
+                className="flex-1 min-w-0 text-xs font-extrabold uppercase tracking-wider"
+              >
+                {c.title}
+              </EditableText>
+              {isEditing ? (
+                <button
+                  type="button"
+                  className="print-hide flex-shrink-0 text-[10px] font-bold uppercase tracking-wide text-rose-100 hover:text-white px-2 py-1 rounded-md hover:bg-rose-600/80 min-h-[32px] touch-manipulation"
+                  onClick={() => deleteCard(i)}
+                  title="Delete sub-table"
+                >
+                  Delete
+                </button>
+              ) : null}
             </div>
-            <dl className="px-4 py-3 space-y-1.5 text-xs">
-              <div className="flex gap-2">
-                <dt className="w-28 flex-shrink-0 text-secondary-500 font-semibold">Manufacturer</dt>
-                <dd className="text-secondary-800 font-medium">
-                  <EditableText sectionKey={`tech-${c.id}-manufacturer`} as="span">{c.manufacturer}</EditableText>
-                </dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-28 flex-shrink-0 text-secondary-500 font-semibold">Type / rating</dt>
-                <dd className="text-secondary-800">
-                  <EditableText sectionKey={`tech-${c.id}-type`} as="span">{c.typeRating}</EditableText>
-                </dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-28 flex-shrink-0 text-secondary-500 font-semibold">Quantity</dt>
-                <dd className="text-secondary-800">
-                  <EditableText sectionKey={`tech-${c.id}-qty`} as="span">{c.quantity}</EditableText>
-                </dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-28 flex-shrink-0 text-secondary-500 font-semibold">Specification</dt>
-                <dd className="text-secondary-800">
-                  <EditableText sectionKey={`tech-${c.id}-spec`} as="span">{c.specification}</EditableText>
-                </dd>
-              </div>
-              <div className="flex gap-2">
-                <dt className="w-28 flex-shrink-0 text-secondary-500 font-semibold">Warranty</dt>
-                <dd className="text-secondary-800">
-                  <EditableText sectionKey={`tech-${c.id}-warranty`} as="span">{c.warranty}</EditableText>
-                </dd>
-              </div>
+
+            <dl className="px-3 sm:px-4 py-3 space-y-1.5 text-xs">
+              {c.rows.map((row, j) => (
+                <div key={`${c.key}-row-${j}`} className="flex gap-2 items-start min-w-0">
+                  <dt className="w-[6.5rem] sm:w-28 flex-shrink-0 text-secondary-500 font-semibold min-w-0">
+                    <EditableText sectionKey={`tech-card-${i}-row-${j}-label`} as="span">
+                      {row.label}
+                    </EditableText>
+                  </dt>
+                  <dd className="flex-1 min-w-0 text-secondary-800 font-medium">
+                    <EditableText sectionKey={`tech-card-${i}-row-${j}-value`} as="span">
+                      {row.value}
+                    </EditableText>
+                  </dd>
+                  {isEditing ? (
+                    <button
+                      type="button"
+                      className="print-hide flex-shrink-0 text-[10px] font-semibold text-rose-600 hover:text-rose-800 px-1.5 py-1 rounded hover:bg-rose-50 min-h-[32px] touch-manipulation"
+                      onClick={() => deleteRow(i, j)}
+                      title="Delete row"
+                    >
+                      ✕
+                    </button>
+                  ) : null}
+                </div>
+              ))}
             </dl>
+
+            {isEditing ? (
+              <div className="print-hide px-3 sm:px-4 pb-3">
+                <button
+                  type="button"
+                  className="text-[11px] font-semibold text-sky-800 bg-white hover:bg-sky-50 border border-sky-200 rounded-lg px-2.5 py-1.5 min-h-[36px] touch-manipulation"
+                  onClick={() => addRow(i)}
+                  disabled={c.rows.length >= TECH_UI_ROW_MAX}
+                >
+                  + Add row
+                </button>
+              </div>
+            ) : null}
           </div>
         ))}
       </div>
+
+      {isEditing ? (
+        <div className="mt-3 print-hide">
+          <button
+            type="button"
+            className="text-xs font-semibold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg px-3 py-2 min-h-[44px] touch-manipulation"
+            onClick={addCard}
+            disabled={cards.length >= TECH_UI_CARD_MAX}
+          >
+            + Add sub-table
+          </button>
+        </div>
+      ) : null}
+
       <EditableText sectionKey="tech-details-footnote" as="p" className="mt-3 text-[11px] text-rose-700 font-medium">
         {footnote}
       </EditableText>
@@ -2176,7 +2347,7 @@ export function ProposalCoverBlock({ proposal }: { proposal: ProposalData }) {
               className="rounded-xl border border-white/50 px-4 py-3.5"
               style={{
                 backgroundColor: '#0d1b3a',
-                boxShadow: 'inset 3px 0 0 0 #fbbf24',
+                borderLeft: '3px solid #fbbf24',
               }}
             >
               <p className="text-[10px] text-amber-300 font-bold uppercase tracking-widest mb-1">Client</p>

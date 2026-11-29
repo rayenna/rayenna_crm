@@ -11,6 +11,7 @@ import type {
 import { deriveProposalStatusFromArtifacts, formatEmailForDisplay } from '../customerStore';
 import { apiFetch } from './core';
 import type { ProposalEngineProjectFromApi } from './proposalEngine';
+import { isProposalSkin, readSkinFromProposalView } from '../../proposal/proposalSkin';
 
 interface ApiCostingArtifact {
   sheetName: string;
@@ -44,6 +45,8 @@ interface ApiProposalArtifact {
   includedOptionalSections?: Record<string, boolean> | null;
   sectionOrder?: string[] | null;
   proposalView?: unknown;
+  /** May be embedded in proposalView.peProposalSkin when column is absent. */
+  proposalSkin?: 'classic' | 'professional' | null;
   summary?: string | null;
   includeRoofLayout?: boolean | null;
   roofLayout?: {
@@ -175,6 +178,12 @@ export function mapApiArtifactsToRecord(artifacts: ProposalEngineProjectDetailRe
             ? (artifacts.proposal.sectionOrder as string[])
             : undefined,
           proposalView: artifacts.proposal.proposalView ?? undefined,
+          proposalSkin:
+            (isProposalSkin(artifacts.proposal.proposalSkin)
+              ? artifacts.proposal.proposalSkin
+              : null) ??
+            readSkinFromProposalView(artifacts.proposal.proposalView) ??
+            undefined,
           includeRoofLayout: !!artifacts.proposal.includeRoofLayout,
           roofLayout: artifacts.proposal.roofLayout
             ? {
@@ -364,6 +373,7 @@ export function mergeProposalArtifactPreservingDocumentFields(
   const includedOptionalSections =
     existing.includedOptionalSections ?? fromApi.includedOptionalSections;
   const sectionOrder = existing.sectionOrder ?? fromApi.sectionOrder;
+  const proposalSkin = existing.proposalSkin ?? fromApi.proposalSkin;
 
   return {
     ...existing,
@@ -378,6 +388,7 @@ export function mergeProposalArtifactPreservingDocumentFields(
     includedOptionalSections,
     sectionOrder,
     proposalView: existing.proposalView ?? fromApi.proposalView,
+    proposalSkin,
     roofLayout: fromApi.roofLayout ?? existing.roofLayout ?? null,
   };
 }
@@ -407,6 +418,7 @@ export function mergeProposalArtifactPreferringServerDocument(
       fromApi.includedOptionalSections ?? existing.includedOptionalSections,
     sectionOrder: fromApi.sectionOrder ?? existing.sectionOrder,
     proposalView: fromApi.proposalView ?? existing.proposalView,
+    proposalSkin: fromApi.proposalSkin ?? existing.proposalSkin,
     roofLayout: fromApi.roofLayout ?? existing.roofLayout ?? null,
   };
 }

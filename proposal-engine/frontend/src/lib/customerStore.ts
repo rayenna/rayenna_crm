@@ -261,9 +261,16 @@ export interface ProposalArtifact {
 
   /**
    * Full in-memory proposal view model (JSON snapshot) so the Proposal page can reopen
-   * without clicking Generate again. Not synced to CRM in the current API payload.
+   * without clicking Generate again. Synced via PUT proposal (`proposalView` JSON).
+   * May embed `peProposalSkin` for Classic | Professional (see proposalSkin.ts).
    */
   proposalView?: unknown;
+
+  /**
+   * Classic | Professional presentation skin for this project's proposal.
+   * Authoritative when set; also embedded in proposalView for older clients.
+   */
+  proposalSkin?: 'classic' | 'professional';
 
   /**
    * Roof layout inclusion state + cached layout metadata.

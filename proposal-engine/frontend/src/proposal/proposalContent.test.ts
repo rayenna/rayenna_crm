@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   buildCommercialsWaterfall,
   buildTechDetailCards,
+  resolveTechDetailCards,
   parseNoteManufacturerAndSpec,
   resolveRaciRows,
   seedAuthorityFees,
@@ -142,6 +143,43 @@ describe('parseNoteManufacturerAndSpec', () => {
     );
     expect(r.manufacturer).toBe('ADANI/EMMVEE/WAREE');
     expect(r.specification).toBe('600-620 DCR TOPCON MODULE');
+  });
+});
+
+describe('resolveTechDetailCards', () => {
+  it('falls back to BOM-derived cards when tech-card-count is absent', () => {
+    const cards = resolveTechDetailCards(baseProposal());
+    expect(cards.map((c) => c.id)).toEqual(['modules', 'inverter']);
+    expect(cards[0].rows.some((r) => r.label === 'Manufacturer')).toBe(true);
+  });
+
+  it('rebuilds add/rename/delete structure from tech-card-count overrides', () => {
+    const cards = resolveTechDetailCards(baseProposal(), {
+      'tech-card-count': '2',
+      'tech-card-0-id': 'modules',
+      'tech-card-0-title': 'Renamed Modules',
+      'tech-card-0-row-count': '3',
+      'tech-card-0-row-0-label': 'Manufacturer',
+      'tech-card-0-row-0-value': 'ACME',
+      'tech-card-0-row-1-label': 'Qty',
+      'tech-card-0-row-1-value': '10',
+      'tech-card-0-row-2-label': 'Custom',
+      'tech-card-0-row-2-value': 'Extra',
+      'tech-card-1-id': 'custom-2',
+      'tech-card-1-title': 'Batteries',
+      'tech-card-1-row-count': '1',
+      'tech-card-1-row-0-label': 'Capacity',
+      'tech-card-1-row-0-value': '10 kWh',
+    });
+    expect(cards).toHaveLength(2);
+    expect(cards[0].title).toBe('Renamed Modules');
+    expect(cards[0].rows).toEqual([
+      { label: 'Manufacturer', value: 'ACME' },
+      { label: 'Qty', value: '10' },
+      { label: 'Custom', value: 'Extra' },
+    ]);
+    expect(cards[1].title).toBe('Batteries');
+    expect(cards[1].rows).toEqual([{ label: 'Capacity', value: '10 kWh' }]);
   });
 });
 

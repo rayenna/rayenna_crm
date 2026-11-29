@@ -1,0 +1,86 @@
+/*
+ * Professional skin — Preview / Share chrome.
+ * PDF mirrors critical rules in PROPOSAL_PRINT_CSS (exportPdf.ts).
+ * No drop-shadows (print becomes grey slabs).
+ */
+
+#proposal-print-root[data-proposal-skin='professional'] .pdf-section-heading > div:first-child {
+  background-color: #fdb813 !important;
+}
+
+#proposal-print-root[data-proposal-skin='professional'] .pdf-section-heading h2 {
+  color: #0a1445 !important;
+}
+
+.pro-closing .pdf-section-heading > div:first-child {
+  background-color: #fdb813 !important;
+}
+.pro-closing .pdf-section-heading h2 {
+  color: #0a1445 !important;
+}
+
+.pro-financial .pdf-section > div.flex.items-start > div.w-1,
+.pro-financial .pdf-section > div.flex.items-center > div.w-1 {
+  background-color: #fdb813 !important;
+}
+.pro-financial .pdf-section > div.flex.items-start > h2,
+.pro-financial .pdf-section > div.flex.items-center > h2 {
+  color: #0a1445 !important;
+}
+.pro-financial .border-emerald-100 {
+  border-color: rgba(10, 20, 69, 0.12) !important;
+  background-color: #f8fafc !important;
+}
+
+/* Mobile containment — never let brand photos bleed past the proposal card. */
+.pro-cover,
+.pro-about,
+.pro-cover-row,
+.pro-cover-art,
+.pro-cover-art-frame,
+.pro-about-row,
+.pro-about-photo,
+.pro-about-photo-stage {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.pro-cover-art-frame,
+.pro-about-photo-stage {
+  overflow: hidden;
+}
+
+@media (max-width: 767px) {
+  .pro-cover-photo,
+  .pro-about-photo img[data-pro-photo='about'] {
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 100% !important;
+    display: block !important;
+  }
+
+  .pro-cover-art-frame {
+    height: 190px !important;
+    min-height: 190px !important;
+    max-height: 190px !important;
+  }
+
+  .pro-about-photo-stage {
+    height: 180px !important;
+    min-height: 180px !important;
+    max-height: 180px !important;
+  }
+}
+
+@media (min-width: 1024px) {
+  .pro-about-row {
+    align-items: stretch;
+  }
+  .pro-about-photo,
+  .pro-about-copy-panel {
+    height: 100%;
+  }
+}

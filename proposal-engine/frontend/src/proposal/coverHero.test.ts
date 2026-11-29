@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   COVER_HERO_OVERLAY_OPACITY,
   COVER_HERO_SRC,
+  applyCompositedCoverToClone,
   stripEmptyPrintWrappers,
 } from './coverHero';
 
@@ -12,6 +13,25 @@ describe('coverHero', () => {
   it('uses a strong enough wash for bright hero regions (WhatsApp-safe bake)', () => {
     expect(COVER_HERO_SRC).toBe('/proposal_cover_hero.jpg');
     expect(COVER_HERO_OVERLAY_OPACITY).toBeGreaterThanOrEqual(0.65);
+  });
+
+  it('does not replace Professional brand-kit cover hero on PDF/Share clone', async () => {
+    const root = document.createElement('div');
+    root.innerHTML = `
+      <div data-pdf-section="cover" data-proposal-skin="professional">
+        <div class="pro-cover-row">
+          <div class="pro-cover-copy">Copy</div>
+          <div class="pro-cover-art">
+            <img data-docx-image="cover-hero" data-pro-photo="cover" src="/brand-kit/cover-photo.jpg" alt="" />
+          </div>
+        </div>
+        <div data-pdf-cover-wash></div>
+      </div>
+    `;
+    await applyCompositedCoverToClone(root);
+    const hero = root.querySelector<HTMLImageElement>('img[data-docx-image="cover-hero"]');
+    expect(hero?.getAttribute('src')).toBe('/brand-kit/cover-photo.jpg');
+    expect(root.querySelector('[data-pdf-cover-wash]')).toBeNull();
   });
 
   it('stripEmptyPrintWrappers removes leaf-empty divs without section markers', () => {

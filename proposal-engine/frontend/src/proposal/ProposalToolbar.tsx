@@ -11,6 +11,8 @@ import {
   toolbarBtnShare,
 } from '../components/ui/chrome';
 
+import type { ProposalSkin } from './proposalSkin';
+
 export type ProposalExportKind = 'pdf' | 'docx' | 'ppt';
 export type ProposalSaveStatus = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -29,6 +31,9 @@ export interface ProposalToolbarProps {
   onRegenerate: () => void;
   onSave: () => void;
   onSaveAndClose: () => void;
+  /** Classic (default) vs Professional brochure skin — Preview / PDF / Share. */
+  proposalSkin?: ProposalSkin;
+  onProposalSkinChange?: (skin: ProposalSkin) => void;
 }
 
 function Spinner({ light }: { light?: boolean }) {
@@ -141,6 +146,8 @@ export function ProposalToolbar({
   onRegenerate,
   onSave,
   onSaveAndClose,
+  proposalSkin = 'classic',
+  onProposalSkinChange,
 }: ProposalToolbarProps) {
   const locked = busy || saveStatus === 'saving' || !!exporting;
   const saveVariant: ActionVariant =
@@ -168,6 +175,40 @@ export function ProposalToolbar({
         ) : (
           <Action label="Edit" title="Edit proposal" onClick={onEdit} variant="edit" />
         ))}
+
+      {onProposalSkinChange && (
+        <div
+          className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 shadow-sm"
+          role="group"
+          aria-label="Proposal look"
+          title="Same content — Classic or brochure Professional look. Preference saves with this project on Save (other devices pick it up after Save)."
+        >
+          <button
+            type="button"
+            disabled={locked}
+            onClick={() => onProposalSkinChange('classic')}
+            className={`min-h-[44px] px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold uppercase tracking-wide rounded-md transition-colors touch-manipulation ${
+              proposalSkin === 'classic'
+                ? 'bg-[#0A1445] text-white'
+                : 'text-slate-600 hover:bg-white'
+            }`}
+          >
+            Classic
+          </button>
+          <button
+            type="button"
+            disabled={locked}
+            onClick={() => onProposalSkinChange('professional')}
+            className={`min-h-[44px] px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold uppercase tracking-wide rounded-md transition-colors touch-manipulation ${
+              proposalSkin === 'professional'
+                ? 'bg-[#FDB813] text-[#0A1445]'
+                : 'text-slate-600 hover:bg-white'
+            }`}
+          >
+            Professional
+          </button>
+        </div>
+      )}
 
       <Action
         label="PDF"

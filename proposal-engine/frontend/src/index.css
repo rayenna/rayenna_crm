@@ -60,6 +60,11 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
+  /* Sticky app nav (~3.5–4rem) — keep in-page anchors / scroll from hiding under it. */
+  html {
+    scroll-padding-top: 4.5rem;
+  }
+
   body {
     margin: 0;
     min-width: 320px;

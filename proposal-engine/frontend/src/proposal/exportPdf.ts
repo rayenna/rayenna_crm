@@ -91,17 +91,189 @@ export const PROPOSAL_PRINT_CSS = `
       position: relative !important;
       z-index: 10 !important;
     }
+    /*
+     * Professional cover: two-column table (navy copy | photo).
+     * Absolute full-bleed heroes jumble in Chromium print — keep flow layout.
+     */
+    [data-pdf-section="cover"][data-proposal-skin="professional"] {
+      overflow: hidden !important;
+    }
+    [data-pdf-section="cover"][data-proposal-skin="professional"] .pro-cover-row {
+      display: table !important;
+      width: 100% !important;
+      table-layout: fixed !important;
+      border-collapse: collapse !important;
+      min-height: 0 !important;
+      height: auto !important;
+    }
+    [data-pdf-section="cover"][data-proposal-skin="professional"] .pro-cover-copy {
+      display: table-cell !important;
+      width: 60% !important;
+      vertical-align: top !important;
+      background-color: #0a1445 !important;
+      background: #0a1445 !important;
+      padding: 16px 18px !important;
+    }
+    /* Professional cover logo — match Classic (h-14 / max 140px). */
+    [data-pdf-section="cover"][data-proposal-skin="professional"] img[data-docx-image="logo"] {
+      height: 3.5rem !important;
+      width: auto !important;
+      max-width: 140px !important;
+      max-height: 3.5rem !important;
+      object-fit: contain !important;
+      display: block !important;
+    }
+    [data-pdf-section="cover"][data-proposal-skin="professional"] .pro-cover-art {
+      display: table-cell !important;
+      width: 40% !important;
+      vertical-align: top !important;
+      position: static !important;
+      background-color: #0a1445 !important;
+      min-height: 0 !important;
+      padding: 12px 12px 12px 8px !important;
+    }
+    /*
+     * Framed cover photo: fixed frame height matching copy band; img fills frame.
+     * (Absolute only inside an explicit-height frame — avoids empty navy slabs.)
+     */
+    [data-pdf-section="cover"][data-proposal-skin="professional"] .pro-cover-art-frame {
+      display: block !important;
+      position: relative !important;
+      overflow: hidden !important;
+      border: 1px solid rgba(253, 184, 19, 0.45) !important;
+      border-radius: 10px !important;
+      background: #070e2e !important;
+      height: 320px !important;
+      min-height: 320px !important;
+      max-height: 320px !important;
+    }
+    [data-pdf-section="cover"][data-proposal-skin="professional"] .pro-cover-art img[data-docx-image="cover-hero"],
+    [data-pdf-section="cover"][data-proposal-skin="professional"] img[data-pro-photo="cover"] {
+      position: absolute !important;
+      inset: 0 !important;
+      display: block !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-height: none !important;
+      object-fit: cover !important;
+      object-position: center 32% !important;
+    }
+    /* Professional About: photo column spans story + Key Highlights height. */
+    [data-proposal-skin="professional"] .pro-about-row {
+      display: table !important;
+      width: 100% !important;
+      table-layout: fixed !important;
+      border-collapse: separate !important;
+      border-spacing: 12px 0 !important;
+    }
+    [data-proposal-skin="professional"] .pro-about-photo-col {
+      display: table-cell !important;
+      width: 34% !important;
+      vertical-align: top !important;
+    }
+    [data-proposal-skin="professional"] .pro-about-copy-col {
+      display: table-cell !important;
+      width: 66% !important;
+      vertical-align: top !important;
+    }
+    [data-proposal-skin="professional"] [data-pro-photo-unit],
+    [data-proposal-skin="professional"] .pro-about-photo,
+    [data-proposal-skin="professional"] .pro-process-banner {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      display: block !important;
+      position: static !important;
+    }
+    [data-proposal-skin="professional"] .pro-about-photo {
+      height: auto !important;
+    }
+    [data-proposal-skin="professional"] .pro-about-photo-stage {
+      display: block !important;
+      position: relative !important;
+      height: 380px !important;
+      min-height: 380px !important;
+      overflow: hidden !important;
+    }
+    [data-proposal-skin="professional"] img[data-pro-photo] {
+      max-height: none !important;
+      object-fit: cover !important;
+    }
+    [data-proposal-skin="professional"] img[data-pro-photo="about"] {
+      position: absolute !important;
+      inset: 0 !important;
+      display: block !important;
+      width: 100% !important;
+      height: 100% !important;
+      object-position: center 20% !important;
+    }
+    [data-proposal-skin="professional"] img[data-pro-photo="process"] {
+      position: static !important;
+      display: block !important;
+      width: 100% !important;
+      height: 96px !important;
+      max-height: 96px !important;
+      object-position: center 68% !important;
+    }
+    [data-proposal-skin="professional"] .pro-about-caption,
+    [data-proposal-skin="professional"] .pro-process-caption {
+      position: static !important;
+      display: block !important;
+      background-color: #0a1445 !important;
+      background: linear-gradient(135deg, #0a1445 0%, #070e2e 100%) !important;
+      color: #ffffff !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+    [data-proposal-skin="professional"] .pro-about-copy-panel {
+      border: 1px solid rgba(10, 20, 69, 0.1) !important;
+      background: #ffffff !important;
+      border-radius: 12px !important;
+      padding: 12px 14px !important;
+    }
+    /*
+     * Phase 2 Professional chrome — navy headings + gold rules across the document.
+     * (Preview also loads professionalSkin.css; keep these for the print clone.)
+     */
+    [data-proposal-skin="professional"] .pdf-section-heading > div:first-child,
+    .pro-closing .pdf-section-heading > div:first-child {
+      background-color: #fdb813 !important;
+    }
+    [data-proposal-skin="professional"] .pdf-section-heading h2,
+    .pro-closing .pdf-section-heading h2 {
+      color: #0a1445 !important;
+    }
+    .pro-financial .pdf-section > div.flex > div.w-1 {
+      background-color: #fdb813 !important;
+    }
+    .pro-financial .pdf-section > div.flex > h2 {
+      color: #0a1445 !important;
+    }
+    /*
+     * Professional offer cards: gold accent via border-left only.
+     * Never re-introduce box-shadow here — Chromium print turns shadows into grey slabs
+     * (and class selectors beat the global *,*::before,*::after kill).
+     */
+    .pro-offer-card {
+      box-shadow: none !important;
+      -webkit-box-shadow: none !important;
+      border-left: 3px solid #fdb813 !important;
+      border-color: rgba(10, 20, 69, 0.12) !important;
+      border-left-color: #fdb813 !important;
+      background: #ffffff !important;
+    }
     /* CSS wash is removed from the print clone after baking; hide if leftover. */
     [data-pdf-cover-wash] {
       display: none !important;
     }
-    /* Opaque CLIENT panel — never glass/translucent (WhatsApp drops rgba panels). */
+    /* Opaque CLIENT panel — never glass/translucent (WhatsApp drops rgba panels).
+     * Gold accent via border-left — inset box-shadow prints as a grey slab in Chromium. */
     [data-pdf-cover-client] {
       background-color: #0d1b3a !important;
       background: #0d1b3a !important;
       border: 1px solid rgba(255, 255, 255, 0.5) !important;
-      box-shadow: inset 3px 0 0 0 #fbbf24 !important;
-      -webkit-box-shadow: inset 3px 0 0 0 #fbbf24 !important;
+      border-left: 3px solid #fbbf24 !important;
+      box-shadow: none !important;
+      -webkit-box-shadow: none !important;
       backdrop-filter: none !important;
       -webkit-backdrop-filter: none !important;
     }
@@ -456,6 +628,56 @@ export const PROPOSAL_PRINT_CSS = `
     svg { overflow:visible!important; }
     textarea { display:none!important; }
     img { max-width:100%; max-height:160mm; object-fit:contain; }
+    /*
+     * After the global img clamp: Professional brand photos stay cover-cropped.
+     * Cover/About use absolute fill inside explicit-height frames (rules below).
+     * Process stays a static flow strip.
+     */
+    [data-proposal-skin="professional"] img[data-pro-photo="process"] {
+      max-height: 96px !important;
+      object-fit: cover !important;
+      object-position: center 68% !important;
+      width: 100% !important;
+      display: block !important;
+      position: static !important;
+    }
+    [data-pdf-section="cover"][data-proposal-skin="professional"] .pro-cover-art-frame {
+      height: 320px !important;
+      min-height: 320px !important;
+      max-height: 320px !important;
+      position: relative !important;
+      overflow: hidden !important;
+    }
+    [data-pdf-section="cover"][data-proposal-skin="professional"] img[data-pro-photo="cover"],
+    [data-pdf-section="cover"][data-proposal-skin="professional"] img[data-docx-image="cover-hero"] {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-height: none !important;
+      object-fit: cover !important;
+      object-position: center 32% !important;
+    }
+    [data-proposal-skin="professional"] .pro-about-photo-stage {
+      height: 380px !important;
+      min-height: 380px !important;
+      position: relative !important;
+      overflow: hidden !important;
+    }
+    [data-proposal-skin="professional"] img[data-pro-photo="about"] {
+      position: absolute !important;
+      inset: 0 !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-height: none !important;
+      object-fit: cover !important;
+      object-position: center 20% !important;
+    }
+    [data-proposal-skin="professional"] img[data-pro-photo="process"] {
+      height: 96px !important;
+      max-height: 96px !important;
+      object-position: center 68% !important;
+    }
     /* Our Process: two columns on A4 so cards never clip the page edge */
     .pdf-process-steps {
       display: grid !important;

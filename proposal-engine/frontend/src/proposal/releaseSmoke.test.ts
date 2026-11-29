@@ -194,4 +194,46 @@ describe('release smoke — layout accuracy + exports', () => {
       PptxGenJS.prototype.writeFile = orig;
     }
   });
+
+  it('builds DOCX + PPTX for Classic and Professional skins without throw', async () => {
+    const p = smokeProposal();
+    const notes = { 'pv-modules': 'ADANI 580Wp', inverters: 'MAKE:DEYE' };
+    for (const skin of ['classic', 'professional'] as const) {
+      const doc = buildDocx(
+        p,
+        undefined,
+        notes,
+        undefined,
+        undefined,
+        null,
+        undefined,
+        [],
+        {},
+        docx,
+        null,
+        undefined,
+        null,
+        undefined,
+        skin,
+      );
+      const buf = await docx.Packer.toBuffer(doc);
+      expect(buf.byteLength).toBeGreaterThan(3_000);
+    }
+
+    const { exportToPpt } = await import('./exportPpt');
+    const writes: string[] = [];
+    const PptxGenJS = (await import('pptxgenjs')).default;
+    const orig = PptxGenJS.prototype.writeFile;
+    PptxGenJS.prototype.writeFile = async function writeFileStub(this: unknown, opts: { fileName?: string }) {
+      writes.push(String(opts?.fileName ?? 'out.pptx'));
+      return undefined as never;
+    };
+    try {
+      await exportToPpt(p, { skin: 'classic' });
+      await exportToPpt(p, { skin: 'professional' });
+      expect(writes.length).toBe(2);
+    } finally {
+      PptxGenJS.prototype.writeFile = orig;
+    }
+  });
 });
