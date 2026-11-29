@@ -41,6 +41,25 @@ Annual Generation (Year 1): ${r.annualGeneration.toLocaleString('en-IN')} kWh
 25-Year Cumulative Savings: ${fmtINR(r.totalSavings25Years)}`;
 }
 
+/** Default About Rayenna intro — Classic + Professional Preview / Share / PDF / exports. */
+export const ABOUT_P1 =
+  'Rayenna is a leading solar energy solutions provider based in Kochi, Kerala. We specialise in the design, supply, installation, and commissioning of On-Grid, Off-Grid, and Hybrid Solar Power Plants for residential, commercial, and industrial clients across India.';
+
+export const ABOUT_P2 =
+  'Our team of experienced engineers and technicians ensures that every installation meets the highest standards of quality, safety, and performance. We are committed to delivering reliable, cost-effective solar solutions that provide long-term value to our customers.';
+
+/**
+ * Repair truncated About copy (subject missing → “is a leading…”) and prefer short brand “Rayenna”.
+ * Applies to stock defaults and saved textOverrides for both skins.
+ */
+export function normalizeAboutP1(raw: string | null | undefined): string {
+  if (raw == null || raw.trim() === '') return ABOUT_P1;
+  let t = raw.replace(/\s+/g, ' ').trim();
+  if (/^is a leading\b/i.test(t)) t = `Rayenna ${t}`;
+  t = t.replace(/^Rayenna Energy Private Limited\b/i, 'Rayenna');
+  return t;
+}
+
 export const ABOUT_HIGHLIGHTS = [
   { icon: '👷', text: 'Experienced team of solar engineers and project managers' },
   { icon: '🔁', text: 'End-to-end project execution from design to commissioning' },

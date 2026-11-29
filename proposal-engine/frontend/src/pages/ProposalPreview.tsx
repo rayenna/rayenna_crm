@@ -1269,7 +1269,7 @@ export default function ProposalPreview() {
 
     const idx = orderedSectionIds.indexOf(id);
     const excludedVisual = Boolean(optionalId && !included && isEditing);
-    const breakBeforePage = sectionBreaksBeforePage(id);
+    const breakBeforePage = sectionBreaksBeforePage(id, proposalSkin);
 
     return (
       <div
@@ -2064,8 +2064,16 @@ export default function ProposalPreview() {
                   </p>
                 </div>
               )}
-              {/* Cover + contact strip share page 1 in PDF (see PROPOSAL_PRINT_CSS). */}
-              <div data-pdf-section="cover-first-page" className="pdf-cover-first-page">
+              {/*
+                Page 1 PDF wrapper (see PROPOSAL_PRINT_CSS):
+                Classic — cover + contact strip, centred sheet.
+                Professional — cover + contact + Executive Summary, then page break.
+              */}
+              <div
+                data-pdf-section="cover-first-page"
+                data-proposal-skin={proposalSkin === 'professional' ? 'professional' : undefined}
+                className="pdf-cover-first-page"
+              >
                 {proposalSkin === 'professional' ? (
                   <ProfessionalCoverBlock proposal={proposalForDoc ?? proposal} />
                 ) : (
@@ -2095,6 +2103,15 @@ export default function ProposalPreview() {
                     +91 7907 369 304 · sales@rayenna.energy · www.rayennaenergy.com
                   </span>
                 </div>
+
+                {proposalSkin === 'professional' && (
+                  <div
+                    data-pdf-section="pro-first-page-exec"
+                    className="pro-first-page-exec px-3 sm:px-6 md:px-8 pt-4 sm:pt-5 pb-5 sm:pb-6 bg-white"
+                  >
+                    <ProfessionalExecutiveSummaryBlock proposal={proposalForDoc ?? proposal} />
+                  </div>
+                )}
               </div>
 
               {/* Document body: each tagged section is its own contentEditable while editing.
@@ -2124,11 +2141,11 @@ export default function ProposalPreview() {
                   </div>
                 )}
 
-                <Divider />
-                {proposalSkin === 'professional' ? (
-                  <ProfessionalExecutiveSummaryBlock proposal={proposalForDoc ?? proposal} />
-                ) : (
-                  <ExecutiveSummaryBlock proposal={proposalForDoc ?? proposal} />
+                {proposalSkin !== 'professional' && (
+                  <>
+                    <Divider />
+                    <ExecutiveSummaryBlock proposal={proposalForDoc ?? proposal} />
+                  </>
                 )}
                 {canWrite && (
                   <div

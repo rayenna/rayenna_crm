@@ -6,6 +6,9 @@ import type { AiRoofLayoutResponse } from '../lib/apiClient';
 import { fmtINR, fmtINRFull } from './format';
 import {
   ABOUT_HIGHLIGHTS,
+  ABOUT_P1,
+  ABOUT_P2,
+  normalizeAboutP1,
   DELIVERY_TERMS,
   OUR_PROCESS_INTRO,
   OUR_PROCESS_STEPS,
@@ -1391,16 +1394,23 @@ export function buildDocx(
     })(),
     heading('About Rayenna Energy'),
     new Paragraph({
-      children: textOverrides?.['about-p1']
-        ? [new TextRun({ text: textOverrides['about-p1'], size: 22, color: '374151' })]
-        : [
-            new TextRun({ text: 'Rayenna Energy Private Limited', bold: true, size: 22, color: navy }),
-            new TextRun({ text: ' is a leading solar energy solutions provider based in Kochi, Kerala. We specialise in the design, supply, installation, and commissioning of On-Grid, Off-Grid, and Hybrid Solar Power Plants for residential, commercial, and industrial clients across India.', size: 22, color: '374151' }),
-          ],
+      children: [
+        new TextRun({
+          text: normalizeAboutP1(textOverrides?.['about-p1'] ?? ABOUT_P1),
+          size: 22,
+          color: '374151',
+        }),
+      ],
       spacing: { after: 120 },
     }),
     new Paragraph({
-      children: [new TextRun({ text: textOverrides?.['about-p2'] ?? 'Our team of experienced engineers and technicians ensures that every installation meets the highest standards of quality, safety, and performance. We are committed to delivering reliable, cost-effective solar solutions that provide long-term value to our customers.', size: 22, color: '374151' })],
+      children: [
+        new TextRun({
+          text: textOverrides?.['about-p2'] ?? ABOUT_P2,
+          size: 22,
+          color: '374151',
+        }),
+      ],
       spacing: { after: 160 },
     }),
     // Key Highlights header row

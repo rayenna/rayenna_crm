@@ -6,6 +6,9 @@ import { CATEGORIES } from '../lib/costingConstants';
 import { fmtINR, fmtINRFull } from './format';
 import {
   ABOUT_HIGHLIGHTS,
+  ABOUT_P1,
+  ABOUT_P2,
+  normalizeAboutP1,
   closingNoteModel,
   closingText,
   isCollapsedClosingNote,
@@ -760,17 +763,9 @@ export async function exportToPpt(
     const s = newSlide();
     addSectionTitle(s, 'About Rayenna Energy', 'Who we are');
     const about =
-      ov(
-        overrides,
-        'about-p1',
-        'Rayenna Energy Private Limited is a leading solar energy solutions provider based in Kochi, Kerala. We specialise in the design, supply, installation, and commissioning of On-Grid, Off-Grid, and Hybrid Solar Power Plants for residential, commercial, and industrial clients across India.',
-      ) +
+      normalizeAboutP1(ov(overrides, 'about-p1', ABOUT_P1)) +
       '\n\n' +
-      ov(
-        overrides,
-        'about-p2',
-        'Our team of experienced engineers and technicians ensures that every installation meets the highest standards of quality, safety, and performance.',
-      );
+      ov(overrides, 'about-p2', ABOUT_P2);
     s.addText(about, {
       x: 0.5,
       y: contentTop(true),

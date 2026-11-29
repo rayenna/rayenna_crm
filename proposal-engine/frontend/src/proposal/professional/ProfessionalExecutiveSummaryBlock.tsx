@@ -7,11 +7,10 @@ import {
   systemTypeHeadingTerm,
 } from '../systemTypeLabel';
 import { PRO_GOLD, PRO_NAVY, PRO_NAVY_DEEP } from '../proposalSkin';
-import { ProfessionalHeading } from './ProfessionalHeading';
 
 /**
  * Professional Executive Summary — same edit keys / numbers as Classic;
- * navy greeting + gold-accent KPI tiles.
+ * navy greeting + gold-accent KPI tiles (no section heading — flows under cover).
  */
 export function ProfessionalExecutiveSummaryBlock({ proposal }: { proposal: ProposalData }) {
   const sz =
@@ -36,8 +35,6 @@ export function ProfessionalExecutiveSummaryBlock({ proposal }: { proposal: Prop
 
   return (
     <div className="mb-0 pdf-section" data-proposal-skin="professional">
-      <ProfessionalHeading title="Executive Summary" icon="📝" />
-
       <div
         className="rounded-xl px-5 py-4 mb-5 border"
         style={{

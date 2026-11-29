@@ -48,9 +48,9 @@ export const PROPOSAL_PRINT_CSS = `
 
     tr[data-bom-header="true"] { page-break-after: avoid; }
     /*
-     * Page 1: Cover + contact strip together, vertically centred on the sheet.
-     * break-after on the wrapper only — do not also break after cover alone
-     * (that used to push the contact strip onto page 2).
+     * Page 1 wrapper — break-after on the wrapper only (never also after cover alone).
+     * Classic: cover + contact strip, vertically centred on the sheet.
+     * Professional: cover + contact + Executive Summary (compact flow), then page break.
      */
     [data-pdf-section="cover-first-page"] {
       break-after: page !important;
@@ -66,6 +66,28 @@ export const PROPOSAL_PRINT_CSS = `
       max-height: none !important;
       box-sizing: border-box !important;
     }
+    /* Professional page 1: pack cover + exec summary; do not force a full blank-tall sheet. */
+    [data-pdf-section="cover-first-page"][data-proposal-skin="professional"] {
+      justify-content: flex-start !important;
+      min-height: 0 !important;
+      height: auto !important;
+      break-inside: auto !important;
+      page-break-inside: auto !important;
+    }
+    [data-pdf-section="cover-first-page"][data-proposal-skin="professional"] .pro-first-page-exec {
+      padding-top: 10px !important;
+      padding-bottom: 8px !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+    [data-pdf-section="cover-first-page"][data-proposal-skin="professional"] .pro-first-page-exec .pdf-section {
+      margin-bottom: 0 !important;
+    }
+    [data-pdf-section="cover-first-page"][data-proposal-skin="professional"] .pro-cover-art-frame {
+      height: 240px !important;
+      min-height: 240px !important;
+      max-height: 240px !important;
+    }
     [data-pdf-section="cover-first-page"] [data-pdf-section="cover"] {
       break-after: avoid !important;
       page-break-after: avoid !important;
@@ -76,6 +98,15 @@ export const PROPOSAL_PRINT_CSS = `
       position: relative !important;
       overflow: hidden !important;
       background-color: #0d1b3a !important;
+    }
+    [data-pdf-section="cover-first-page"][data-proposal-skin="professional"] [data-pdf-section="cover"] {
+      margin-bottom: 0 !important;
+    }
+    [data-pdf-section="cover-first-page"] [data-pdf-section="contact-strip"] {
+      break-after: avoid !important;
+      page-break-after: avoid !important;
+      break-before: avoid !important;
+      page-break-before: avoid !important;
     }
     /* Title-page wallpaper must fill the cover (override global img max-height). */
     [data-pdf-section="cover"] img[data-docx-image="cover-hero"] {
@@ -650,6 +681,12 @@ export const PROPOSAL_PRINT_CSS = `
       max-height: 320px !important;
       position: relative !important;
       overflow: hidden !important;
+    }
+    /* Page-1 Professional: slightly shorter art so cover + exec summary fit one sheet. */
+    [data-pdf-section="cover-first-page"][data-proposal-skin="professional"] .pro-cover-art-frame {
+      height: 240px !important;
+      min-height: 240px !important;
+      max-height: 240px !important;
     }
     [data-pdf-section="cover"][data-proposal-skin="professional"] img[data-pro-photo="cover"],
     [data-pdf-section="cover"][data-proposal-skin="professional"] img[data-docx-image="cover-hero"] {

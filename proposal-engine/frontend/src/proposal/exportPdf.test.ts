@@ -46,6 +46,18 @@ describe('PROPOSAL_PRINT_CSS', () => {
     );
   });
 
+  it('packs Professional cover + Executive Summary on page 1 then breaks', () => {
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\][\s\S]*height:\s*auto\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\][\s\S]*justify-content:\s*flex-start\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\]\s*\.pro-cover-art-frame[\s\S]*height:\s*240px\s*!important/,
+    );
+  });
+
   it('forces Professional cover into a print-safe two-column table', () => {
     expect(PROPOSAL_PRINT_CSS).toMatch(
       /\[data-pdf-section="cover"\]\[data-proposal-skin="professional"\]\s*\.pro-cover-row[\s\S]*display:\s*table\s*!important/,

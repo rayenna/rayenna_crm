@@ -11,6 +11,9 @@ import { getLatestSheet, getBom } from './proposalAssembly';
 import type { CustomerDetails, ProposalData, ROIResult, TextOverrides, YearlyRow } from './types';
 import {
   ABOUT_HIGHLIGHTS,
+  ABOUT_P1,
+  ABOUT_P2,
+  normalizeAboutP1,
   WHAT_WE_OFFER_INTRO,
   OUR_SERVICES,
   OUR_PROCESS_INTRO,
@@ -118,7 +121,8 @@ export function EditableText({
   const isEditing = React.useContext(ProposalEditingContext);
   const o = map[sectionKey];
   // Whitespace-only overrides must not wipe stock copy (e.g. What We Offer intro).
-  const text = o != null && o.trim() !== '' ? o : plainTextFromNode(children);
+  let text = o != null && o.trim() !== '' ? o : plainTextFromNode(children);
+  if (sectionKey === 'about-p1') text = normalizeAboutP1(text);
   const edit = useUncontrolledDocSection(text, isEditing);
   return (
     <Tag
@@ -765,17 +769,12 @@ export function AboutRayennaBlock() {
         </h2>
       </div>
 
-      {/* Intro paragraphs */}
+      {/* Intro paragraphs — plain stock copy so Classic + Professional stay in sync */}
       <OverriddenParagraph sectionKey="about-p1" className="text-sm text-secondary-700 leading-relaxed mb-2">
-        <span className="font-bold text-secondary-800">Rayenna Energy Private Limited</span> is a leading
-        solar energy solutions provider based in Kochi, Kerala. We specialise in the design, supply,
-        installation, and commissioning of On-Grid, Off-Grid, and Hybrid Solar Power Plants for
-        residential, commercial, and industrial clients across India.
+        {ABOUT_P1}
       </OverriddenParagraph>
       <OverriddenParagraph sectionKey="about-p2" className="text-sm text-secondary-700 leading-relaxed mb-5">
-        Our team of experienced engineers and technicians ensures that every installation meets the
-        highest standards of quality, safety, and performance. We are committed to delivering reliable,
-        cost-effective solar solutions that provide long-term value to our customers.
+        {ABOUT_P2}
       </OverriddenParagraph>
 
       {/* Key highlights — 2-col bullet cards (keep whole table on one PDF page) */}
