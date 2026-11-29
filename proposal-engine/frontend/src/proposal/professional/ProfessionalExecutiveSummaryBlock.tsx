@@ -40,7 +40,7 @@ export function ProfessionalExecutiveSummaryBlock({ proposal }: { proposal: Prop
         <ProfessionalHeading title="Executive Summary" icon="📝" />
       </div>
       <div
-        className="rounded-xl px-5 py-4 mb-5 border"
+        className="rounded-xl px-4 sm:px-5 py-3 sm:py-3.5 mb-4 border"
         style={{
           backgroundColor: PRO_NAVY,
           borderColor: 'rgba(253,184,19,0.35)',
@@ -56,13 +56,6 @@ export function ProfessionalExecutiveSummaryBlock({ proposal }: { proposal: Prop
         </p>
         <p className="text-white text-lg font-extrabold leading-tight">{name}</p>
         {loc ? <p className="text-white/75 text-xs mt-0.5">{loc}</p> : null}
-        {(proposal.projectNumber != null || proposal.customerNumber) && (
-          <p className="text-white/90 text-[11px] font-mono mt-2 break-all">
-            {proposal.projectNumber != null ? `Project #${proposal.projectNumber}` : ''}
-            {proposal.projectNumber != null && proposal.customerNumber ? ' · ' : ''}
-            {proposal.customerNumber ? `Customer #${proposal.customerNumber}` : ''}
-          </p>
-        )}
       </div>
 
       <OverriddenParagraph sectionKey="exec-summary-p1" className="text-sm text-secondary-700 leading-relaxed mb-4">

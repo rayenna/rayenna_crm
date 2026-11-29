@@ -101,6 +101,16 @@ export function ProfessionalCoverBlock({ proposal }: { proposal: ProposalData })
             </div>
           </div>
 
+          {(proposal.projectNumber != null || proposal.customerNumber) && (
+            <div className="mb-4 min-w-0 text-left max-w-xl">
+              <p className="text-white/90 text-[11px] sm:text-xs font-mono leading-snug break-all">
+                {proposal.projectNumber != null ? `Project #${proposal.projectNumber}` : ''}
+                {proposal.projectNumber != null && proposal.customerNumber ? ' · ' : ''}
+                {proposal.customerNumber ? `Customer #${proposal.customerNumber}` : ''}
+              </p>
+            </div>
+          )}
+
           <p
             className="text-xs font-bold uppercase tracking-[0.22em] mb-2"
             style={{ color: PRO_GOLD }}
