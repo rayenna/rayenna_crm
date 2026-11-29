@@ -57,6 +57,9 @@ describe('PROPOSAL_PRINT_CSS', () => {
       /\[data-pdf-section="cover"\]\[data-proposal-skin="professional"\]\s*\.pro-cover-art[\s\S]*display:\s*table-cell\s*!important/,
     );
     expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pro-cover-art-frame[\s\S]*aspect-ratio:\s*auto\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
       /\.pro-cover-art-frame[\s\S]*height:\s*320px\s*!important/,
     );
     expect(PROPOSAL_PRINT_CSS).toMatch(
@@ -67,6 +70,9 @@ describe('PROPOSAL_PRINT_CSS', () => {
   it('keeps Professional About/Process photos as flow blocks in print', () => {
     expect(PROPOSAL_PRINT_CSS).toMatch(
       /\[data-pro-photo-unit\][\s\S]*page-break-inside:\s*avoid\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pro-about-photo-stage[\s\S]*aspect-ratio:\s*auto\s*!important/,
     );
     expect(PROPOSAL_PRINT_CSS).toMatch(
       /\.pro-about-photo-stage[\s\S]*height:\s*380px\s*!important/,

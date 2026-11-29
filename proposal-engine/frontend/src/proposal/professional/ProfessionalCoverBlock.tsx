@@ -11,7 +11,7 @@ function displayCapacityKw(p: ProposalData): number {
 
 /**
  * Professional cover — mobile-first.
- * Phone: stacked copy + static in-flow photo (no absolute — prevents overflow bleed).
+ * Phone: stacked copy + 4:5 portrait frame (absolute fill, no letterbox gaps).
  * md+: side-by-side; photo fills a stretched frame.
  * Print: fixed frame height in PROPOSAL_PRINT_CSS.
  */
@@ -171,12 +171,12 @@ export function ProfessionalCoverBlock({ proposal }: { proposal: ProposalData })
         </div>
 
         {/*
-          Mobile: in-flow static photo (fixed height) — absolute fill bleeds past the card on iOS.
-          md+: stretch with absolute fill inside the frame.
+          Mobile: portrait aspect frame (brand photo is 4:5) + absolute fill — no letterbox gaps.
+          md+: stretch beside copy; same absolute fill inside the frame.
         */}
         <div className="pro-cover-art w-full md:w-[38%] lg:w-[40%] flex-shrink-0 min-w-0 max-w-full box-border px-4 pb-4 pt-1 md:p-4 md:pl-2 md:self-stretch md:flex">
           <div
-            className="pro-cover-art-frame relative w-full max-w-full min-w-0 overflow-hidden rounded-xl border h-[190px] sm:h-[210px] md:h-auto md:min-h-0 md:flex-1 md:self-stretch"
+            className="pro-cover-art-frame relative w-full max-w-full min-w-0 overflow-hidden rounded-xl border aspect-[4/5] md:aspect-auto md:h-auto md:min-h-0 md:flex-1 md:self-stretch"
             style={{
               borderColor: 'rgba(253,184,19,0.45)',
               background: PRO_NAVY_DEEP,
@@ -193,7 +193,7 @@ export function ProfessionalCoverBlock({ proposal }: { proposal: ProposalData })
               src={BRAND_KIT.coverPhoto}
               alt=""
               aria-hidden
-              className="pro-cover-photo block w-full max-w-full h-full object-cover object-[center_30%] md:absolute md:inset-0"
+              className="pro-cover-photo absolute inset-0 block h-full w-full object-cover object-[center_28%]"
             />
           </div>
         </div>

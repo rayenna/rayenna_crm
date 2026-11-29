@@ -46,32 +46,74 @@
   box-sizing: border-box;
 }
 
+.pro-cover,
+.pro-about {
+  overflow-x: hidden;
+  overflow-x: clip;
+}
+
 .pro-cover-art-frame,
 .pro-about-photo-stage {
   overflow: hidden;
+  position: relative;
+  width: 100%;
+  /* Promote a compositor layer — reduces incomplete paints on OxygenOS/Chrome. */
+  transform: translateZ(0);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
 
+/*
+ * Absolute fill for brand photos — always (Preview / Share / Android WebView).
+ * Explicit top/right/bottom/left beats `inset` on some Chromium builds;
+ * height:100% !important beats #proposal-print-root img { height:auto }.
+ */
+.pro-cover-photo,
+.pro-about-photo img[data-pro-photo='about'],
+img[data-pro-photo='cover'],
+img[data-pro-photo='about'] {
+  position: absolute !important;
+  top: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  inset: 0 !important;
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  object-fit: cover !important;
+}
+
+.pro-cover-photo,
+img[data-pro-photo='cover'] {
+  object-position: center 28% !important;
+}
+
+.pro-about-photo img[data-pro-photo='about'],
+img[data-pro-photo='about'] {
+  object-position: center 22% !important;
+}
+
+/* Brand photos are 4:5 — portrait frames on phone / phablet (OnePlus 12/12R/13 ≈ 390–430 CSS px). */
 @media (max-width: 767px) {
-  .pro-cover-photo,
-  .pro-about-photo img[data-pro-photo='about'] {
-    position: static !important;
-    inset: auto !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: 100% !important;
-    display: block !important;
-  }
-
   .pro-cover-art-frame {
-    height: 190px !important;
-    min-height: 190px !important;
-    max-height: 190px !important;
+    aspect-ratio: 4 / 5;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
   }
+}
 
+@media (max-width: 1023px) {
   .pro-about-photo-stage {
-    height: 180px !important;
-    min-height: 180px !important;
-    max-height: 180px !important;
+    aspect-ratio: 4 / 5;
+    width: 100% !important;
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
   }
 }
 

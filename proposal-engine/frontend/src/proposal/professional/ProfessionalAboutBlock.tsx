@@ -3,7 +3,7 @@ import { BRAND_KIT, PRO_GOLD, PRO_NAVY, PRO_NAVY_DEEP } from '../proposalSkin';
 
 /**
  * Professional About — mobile-first.
- * Phone: stacked copy then compact in-flow photo (no absolute overflow).
+ * Phone/tablet: stacked copy then 4:5 portrait photo (faces fully visible).
  * lg+: side-by-side; photo stage stretches with story + Key Highlights.
  */
 export function ProfessionalAboutBlock() {
@@ -25,15 +25,15 @@ export function ProfessionalAboutBlock() {
               aria-hidden
             />
             {/*
-              Mobile: fixed-height in-flow image.
+              Mobile/tablet: portrait aspect frame so faces aren’t sliced by a short strip.
               lg+: flex stage + absolute fill so height matches the copy column.
             */}
-            <div className="pro-about-photo-stage relative w-full max-w-full min-w-0 h-[180px] sm:h-[200px] lg:h-auto lg:min-h-[320px] lg:flex-1 overflow-hidden">
+            <div className="pro-about-photo-stage relative w-full max-w-full min-w-0 overflow-hidden aspect-[4/5] lg:aspect-auto lg:h-auto lg:min-h-[320px] lg:flex-1">
               <img
                 data-pro-photo="about"
                 src={BRAND_KIT.aboutPhoto}
                 alt="Rayenna Energy team — solar professionals delivering clean energy"
-                className="block w-full max-w-full h-full object-cover object-[center_18%] lg:absolute lg:inset-0"
+                className="absolute inset-0 block h-full w-full object-cover object-[center_22%]"
               />
             </div>
             <figcaption

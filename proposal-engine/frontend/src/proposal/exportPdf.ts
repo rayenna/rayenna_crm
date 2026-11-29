@@ -143,6 +143,7 @@ export const PROPOSAL_PRINT_CSS = `
       border: 1px solid rgba(253, 184, 19, 0.45) !important;
       border-radius: 10px !important;
       background: #070e2e !important;
+      aspect-ratio: auto !important;
       height: 320px !important;
       min-height: 320px !important;
       max-height: 320px !important;
@@ -190,6 +191,7 @@ export const PROPOSAL_PRINT_CSS = `
     [data-proposal-skin="professional"] .pro-about-photo-stage {
       display: block !important;
       position: relative !important;
+      aspect-ratio: auto !important;
       height: 380px !important;
       min-height: 380px !important;
       overflow: hidden !important;
@@ -642,6 +644,7 @@ export const PROPOSAL_PRINT_CSS = `
       position: static !important;
     }
     [data-pdf-section="cover"][data-proposal-skin="professional"] .pro-cover-art-frame {
+      aspect-ratio: auto !important;
       height: 320px !important;
       min-height: 320px !important;
       max-height: 320px !important;
@@ -659,6 +662,7 @@ export const PROPOSAL_PRINT_CSS = `
       object-position: center 32% !important;
     }
     [data-proposal-skin="professional"] .pro-about-photo-stage {
+      aspect-ratio: auto !important;
       height: 380px !important;
       min-height: 380px !important;
       position: relative !important;

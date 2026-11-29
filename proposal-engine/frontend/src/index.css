@@ -952,6 +952,25 @@
   max-width: 100%;
   height: auto;
 }
+/*
+ * Cover/About brand photos fill fixed/aspect frames with object-fit:cover.
+ * Do NOT apply height:auto here — on Android Chrome (OnePlus etc.) that
+ * sizes replaced <img> by intrinsic ratio inside absolute inset boxes and
+ * leaves navy/white letterbox gaps. Preview + Share both use these roots.
+ * Process strip keeps the general img { height:auto } rule above.
+ */
+#proposal-print-root img[data-pro-photo='cover'],
+#proposal-print-root img[data-pro-photo='about'],
+.proposal-shared-content img[data-pro-photo='cover'],
+.proposal-shared-content img[data-pro-photo='about'],
+#proposal-print-root img[data-docx-image='cover-hero'],
+.proposal-shared-content img[data-docx-image='cover-hero'] {
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
 #proposal-print-root h2,
 .proposal-shared-content h2 {
   min-width: 0;
