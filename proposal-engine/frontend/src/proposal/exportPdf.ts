@@ -50,7 +50,7 @@ export const PROPOSAL_PRINT_CSS = `
     /*
      * Page 1 wrapper — break-after on the wrapper only (never also after cover alone).
      * Classic: cover + contact strip, vertically centred on the sheet.
-     * Professional: cover + contact + Executive Summary (compact flow), then page break.
+     * Professional: cover + contact + Executive Summary in one continuous flow.
      */
     [data-pdf-section="cover-first-page"] {
       break-after: page !important;
@@ -71,11 +71,13 @@ export const PROPOSAL_PRINT_CSS = `
       justify-content: flex-start !important;
       min-height: 0 !important;
       height: auto !important;
+      break-after: auto !important;
+      page-break-after: auto !important;
       break-inside: auto !important;
       page-break-inside: auto !important;
     }
     [data-pdf-section="cover-first-page"][data-proposal-skin="professional"] .pro-first-page-exec {
-      padding-top: 10px !important;
+      padding-top: 18px !important;
       padding-bottom: 8px !important;
       break-inside: avoid !important;
       page-break-inside: avoid !important;

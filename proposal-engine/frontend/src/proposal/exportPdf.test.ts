@@ -46,7 +46,7 @@ describe('PROPOSAL_PRINT_CSS', () => {
     );
   });
 
-  it('packs Professional cover + Executive Summary on page 1 then breaks', () => {
+  it('packs Professional cover + Executive Summary on page 1 without a forced break', () => {
     expect(PROPOSAL_PRINT_CSS).toMatch(
       /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\][\s\S]*height:\s*auto\s*!important/,
     );
@@ -54,7 +54,13 @@ describe('PROPOSAL_PRINT_CSS', () => {
       /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\][\s\S]*justify-content:\s*flex-start\s*!important/,
     );
     expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\][\s\S]*page-break-after:\s*auto\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
       /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\]\s*\.pro-cover-art-frame[\s\S]*height:\s*240px\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\]\s*\.pro-first-page-exec[\s\S]*padding-top:\s*18px\s*!important/,
     );
   });
 

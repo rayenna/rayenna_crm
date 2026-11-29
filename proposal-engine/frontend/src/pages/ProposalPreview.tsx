@@ -2067,7 +2067,7 @@ export default function ProposalPreview() {
               {/*
                 Page 1 PDF wrapper (see PROPOSAL_PRINT_CSS):
                 Classic — cover + contact strip, centred sheet.
-                Professional — cover + contact + Executive Summary, then page break.
+                Professional — cover + contact + Executive Summary in one continuous flow.
               */}
               <div
                 data-pdf-section="cover-first-page"
@@ -2107,7 +2107,7 @@ export default function ProposalPreview() {
                 {proposalSkin === 'professional' && (
                   <div
                     data-pdf-section="pro-first-page-exec"
-                    className="pro-first-page-exec px-3 sm:px-6 md:px-8 pt-4 sm:pt-5 pb-5 sm:pb-6 bg-white"
+                    className="pro-first-page-exec px-3 sm:px-6 md:px-8 pt-6 sm:pt-7 pb-5 sm:pb-6 bg-white"
                   >
                     <ProfessionalExecutiveSummaryBlock proposal={proposalForDoc ?? proposal} />
                   </div>
