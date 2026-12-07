@@ -125,7 +125,9 @@ export default function HubSolisPlantCard({
   })
 
   const configured = statusQuery.data?.configured === true
-  const stations = stationsQuery.data?.items ?? []
+  const stations = [...(stationsQuery.data?.items ?? [])].sort((a, b) =>
+    (a.name ?? '').localeCompare(b.name ?? '', undefined, { sensitivity: 'base' }),
+  )
   const pendingId = (manualId.trim() || selectedId.trim() || '') || null
   const savedOnServer = Boolean(linked)
   const busy = saveMutation.isPending || syncMutation.isPending
