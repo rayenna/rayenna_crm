@@ -47,8 +47,9 @@ export async function openProposalEngineForProject(projectId: string): Promise<v
   await openProposalEngine({ projectId: id })
 }
 
-export function isPeAskHref(href: string | undefined | null): href is string {
-  return Boolean(href && href.startsWith('pe:'))
+/** True when Ask href opens a CRM project in Proposal Engine (`pe:<projectId>`). */
+export function isPeAskHref(href: string | undefined | null): href is `pe:${string}` {
+  return Boolean(href && href.startsWith('pe:') && href.length > 3)
 }
 
 /** Ask action sentinel for Proposal Engine home (no project pre-selected). */
