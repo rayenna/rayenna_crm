@@ -15,6 +15,8 @@ Install **Rayenna Solar Hub** on the homeowner’s phone at handover or a site v
 
 **Solar Hub** in the CRM menu has tabs: **Users**, **Maintenance**, **Provisioning**, and **Help Content**. Tabs use large touch targets and scroll sideways on narrow phones (they do not wrap to two rows).
 
+From **Ask Zenith**, say **Solar Hub Help**, **Solar Hub Provisioning**, **Solar Hub Maintenance**, or **unlinked Solar Hub users** (with optional inverter brand) to open the matching screen or list.
+
 ### Start here
 
 On first visit (until you dismiss it), a **Start here** strip orders the job:

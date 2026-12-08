@@ -1,6 +1,8 @@
 import type { NavigateFunction } from 'react-router-dom'
 import {
   isPeAskHref,
+  isPeHomeAskHref,
+  openProposalEngine,
   openProposalEngineForProject,
   peProjectIdFromHref,
 } from '../lib/openProposalEngine'
@@ -11,6 +13,10 @@ export async function handleZenithAskAction(
   result: ZenithNlQueryActionSuccess,
   navigate: NavigateFunction,
 ): Promise<boolean> {
+  if (isPeHomeAskHref(result.href)) {
+    await openProposalEngine()
+    return true
+  }
   if (isPeAskHref(result.href)) {
     await openProposalEngineForProject(peProjectIdFromHref(result.href))
     return true

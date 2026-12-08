@@ -66,7 +66,8 @@ export async function matchAskEditActionIntent(
   if (!q || q.length < 6) return null;
   if (/^(how|what|where|who|why|when|can\s+i)\b/.test(q)) return null;
 
-  // Open / draft proposal for SL or named customer → Proposal Engine (does not leave Ask as a project search).
+  // Open / draft proposal by name → handled by proposal_open_lookup metric (fuzzy + multi-project table).
+  // Keep SL-only as a fast action when the project exists.
   if (
     /\b(open|draft|show|generate)\b/.test(q) &&
     /\b(proposal|pe)\b/.test(q) &&
@@ -76,71 +77,20 @@ export async function matchAskEditActionIntent(
   ) {
     if (!actionAllowedForRole('open_proposal', role)) return null;
     const sl = parseSlNo(q);
-    const name =
-      q
-        .replace(/\b(open|draft|show|generate)\b/g, '')
-        .replace(/\b(the|a|an)\b/g, '')
-        .replace(/\b(proposal|pe)\b/g, '')
-        .replace(/\b(for|on|of|project|engine)\b/g, '')
-        .replace(/\bsl\s*\d+\b/g, '')
-        .trim() || null;
-    let project = sl
-      ? await prisma.project.findFirst({ where: { slNo: sl }, select: { id: true, slNo: true } })
-      : name && name.length >= 2
-        ? await prisma.project.findFirst({
-            where: {
-              OR: [
-                { customer: { firstName: { contains: name, mode: 'insensitive' } } },
-                { customer: { customerName: { contains: name, mode: 'insensitive' } } },
-              ],
-            },
-            orderBy: { updatedAt: 'desc' },
-            select: { id: true, slNo: true },
-          })
-        : null;
-    if (!project && name && name.length >= 2) {
-      const pool = await prisma.project.findMany({
-        select: {
-          id: true,
-          slNo: true,
-          customer: { select: { firstName: true, customerName: true } },
-        },
-        orderBy: { updatedAt: 'desc' },
-        take: 800,
-      });
-      const ranked = rankNameMatches(
-        name,
-        pool,
-        (p) => p.customer?.firstName?.trim() || p.customer?.customerName?.trim() || '',
-        {
-          getNames: (p) => [p.customer?.customerName, p.customer?.firstName],
-        },
-      );
-      if (isConfidentNameMatch(ranked)) {
-        project = { id: ranked[0]!.item.id, slNo: ranked[0]!.item.slNo };
-      } else if (ranked.length > 0) {
-        const tip = ranked
-          .slice(0, 3)
-          .map((r) => (r.item.slNo != null ? `SL ${r.item.slNo} (${r.name})` : r.name))
-          .join(', ');
-        return build(
-          'open_proposal',
-          `/projects?search=${encodeURIComponent(ranked[0]!.name)}`,
-          'Open proposal',
-          `No exact match for “${name}”. Did you mean: ${tip}?`,
-        );
-      }
+    if (!sl) {
+      // Name-based: defer to proposal_open_lookup for fuzzy match + PE status table.
+      return null;
     }
+    const project = await prisma.project.findFirst({
+      where: { slNo: sl },
+      select: { id: true, slNo: true },
+    });
     if (!project) {
       return build(
         'open_proposal',
         '/projects?peBucket=draft',
         'Open proposal',
-        sl
-          ? `No project found for SL ${sl}.`
-          : name
-            ? `No project found for “${name}”.`
-            : 'Ask “open proposal for SL 123” or a customer name.',
+        `No project found for SL ${sl}.`,
       );
     }
     return {

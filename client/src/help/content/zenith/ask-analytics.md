@@ -188,10 +188,10 @@ Say the action in plain language; Ask navigates when your role allows. Full pale
 | Group | Examples |
 | :-- | :-- |
 | **Create** | New Customer · New Project · Create Support Ticket · New User |
-| **Personal** | Open My Day · Open My Day Journal · Show Tip of the Day |
-| **Lists / queues** | Overdue / open / Hub support tickets · Proposal / Confirmed / Under Installation · Under installation not fully paid (pending + partial) · Pending Subsidy · Availing Loan · Projects Needing Review · PE Not Started / Draft / Ready |
-| **Go to** | Zenith · Customers · Projects · Reports · Sales Review · Funnel Velocity · Delivery Control · Collections & Cash · Margin & Mix · Lost Deals · Chart Builder · Support Tickets · Dashboard · Solar Hub (+ provisioning / unlinked / maintenance) · Tally Export · Users · Audit · Change Password · Help |
-| **Search** | Customer Search · find customer *name* · Project Search · find project *text* |
+| **Personal** | Open My Day · **What's on my day?** (task table) · Open My Day Journal · Show Tip of the Day |
+| **Lists / queues** | Overdue / open / Hub support tickets · Proposal / Confirmed / Under Installation · Under installation not fully paid (pending + partial) · Pending Subsidy · Availing Loan · Projects Needing Review · **Data Sense summary** · PE Not Started / Draft / Ready · Solar Hub users (linked / unlinked) |
+| **Go to** | Zenith · Customers · Projects · Reports · Sales Review · Funnel Velocity · Delivery Control · Collections & Cash · Margin & Mix · Lost Deals · **Chart Builder** · Support Tickets · Dashboard · **Proposal Engine** (app home) · Solar Hub (+ provisioning / unlinked / maintenance / **help**) · Tally Export · Users · Audit · **About** · Change Password · Help |
+| **Search / open** | Customer Search · find customer *name* · Project Search · find project *text* · **Open {name}'s proposal** (Proposal Engine for that deal) |
 
 ## Trust and scope
 

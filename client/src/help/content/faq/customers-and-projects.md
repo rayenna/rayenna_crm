@@ -41,7 +41,16 @@ Open **Solar Hub** → **Users**, **Maintenance**, or **Provisioning**. On phone
 **Lost Deals** (Admin / Management) is a **Reports** pack. Use **All sellers** to scope KPIs, charts, list, and **Export** (Excel / PDF / PowerPoint — no Print). A gold **proposal icon** next to a name means a **PE Ready** proposal is still in Proposal Engine. On phones the list uses **cards** and charts sit in an **Insights** accordion. Search and chart chips filter the list only. Guide: [Lost Deals](/help/modules#lost-deals-analytics).
 
 ### What is Chart Builder?
-**Chart Builder** (Admin / Management) is under **Reports**. Pick a starter template or your own dimension, measure, cohort, and chart type; optionally filter by FY / quarter; **Save** to a **shared library** stored on the CRM server so every Admin / Management user sees the same charts after login on any device. No Excel/PDF export in v1 — use browser print or a screenshot. Guide: [Chart Builder](/help/modules#chart-builder).
+**Chart Builder** (Admin / Management) is under **Reports**. Pick a starter template or your own dimension, measure, cohort, and chart type; optionally filter by FY / quarter; **Save** to a **shared library** stored on the CRM server so every Admin / Management user sees the same charts after login on any device. No Excel/PDF export in v1 — use browser print or a screenshot. From **Ask Zenith**, say **Open Chart Builder** or **Go to Chart Builder**. Guide: [Chart Builder](/help/modules#chart-builder).
+
+### How do I open Proposal Engine from Ask?
+Say **Open Proposal Engine** for the PE app home, or **Open {customer}'s proposal** / **open proposal for SL 12** to fuzzy-match a deal and open that project in Proposal Engine. Guide: [Ask Zenith](/help/zenith#ask-zenith-natural-language).
+
+### How do I see My Day tasks in Ask?
+Ask **What's on my day?** or **my day tasks** for a table of open/due tasks. Say **Open My Day** to open the drawer. Guide: [My Day](/help/zenith#my-day-personal-productivity-drawer).
+
+### What is Data Sense summary in Ask?
+Ask **Data Sense summary** or **which projects need review** for a quality-gap table (commissioning, confirmation, payments, etc.). **Projects Needing Review** opens the Projects filter. Guide: [Needs review](/help/modules#needs-review-data-sense).
 
 ## Support Tickets
 

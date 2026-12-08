@@ -371,6 +371,22 @@ export const COMMAND_PALETTE_ITEMS: CommandPaletteItem[] = [
     href: '/solar-hub/maintenance',
   },
   {
+    id: 'go_solar_hub_help',
+    label: 'Solar Hub Help',
+    keywords: ['solar hub help', 'hub help', 'hub faq', 'hub articles'],
+    group: 'Go to',
+    roles: ROUTE_ROLES.solarHub,
+    href: '/solar-hub/help',
+  },
+  {
+    id: 'go_about',
+    label: 'Go to About',
+    keywords: ['about', 'credits', 'version', 'terms'],
+    group: 'Go to',
+    roles: DASHBOARD,
+    href: '/about',
+  },
+  {
     id: 'go_tally_export',
     label: 'Go to Tally Export',
     keywords: ['tally', 'export', 'finance', 'accounting'],

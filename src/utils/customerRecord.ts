@@ -64,3 +64,40 @@ export function getCustomerDisplayNameForExport(customer: CustomerNameInput & { 
   if (built && built !== 'Customer') return built;
   return customer.customerName?.trim() || 'Unknown';
 }
+
+export type AskCustomerDisplayInput = CustomerNameInput & {
+  customerName?: string | null;
+  prefix?: string | null;
+};
+
+/**
+ * Ask Zenith / API table labels — mirrors CRM UI:
+ * commercial & apartment → company (contact); else person name → company → customerName.
+ */
+export function getAskCustomerDisplayName(customer: AskCustomerDisplayInput | null | undefined): string {
+  if (!customer) return 'Unknown';
+  const company = customer.companyName?.trim() || '';
+  const contact = [customer.prefix, customer.firstName, customer.middleName, customer.lastName]
+    .map((p) => (p != null ? String(p).trim() : ''))
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  const stored = customer.customerName?.trim() || '';
+
+  if (isBusinessCustomerType(customer.customerType) && company) {
+    return contact ? `${company} (${contact})` : company;
+  }
+
+  // Legacy / odd rows: customerName is the real account, firstName is only a short contact.
+  if (stored && contact) {
+    const storedKey = stored.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const contactKey = contact.toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (storedKey && contactKey && storedKey !== contactKey && storedKey.length >= contactKey.length + 3) {
+      return `${stored} (${contact})`;
+    }
+  }
+
+  if (contact) return contact;
+  if (company) return company;
+  return stored || 'Unknown';
+}

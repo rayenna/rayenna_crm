@@ -22,6 +22,9 @@ import { matchMorningBriefIntent } from './morningAsk';
 import { matchSubsidyChaseIntent } from './subsidyChaseAsk';
 import { matchGuidedPlaybookIntent } from './guidedPlaybooks';
 import { matchSolarHubUsersIntent } from './solarHubAsk';
+import { matchProposalOpenIntent } from './proposalOpenAsk';
+import { matchMyDaySummaryIntent } from './myDayAsk';
+import { matchDataSenseSummaryIntent } from './dataSenseAsk';
 
 function norm(q: string): string {
   return q.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -483,6 +486,28 @@ const CHIP_INTENT_BY_NORM: Record<string, ZenithNlIntent> = {
     viz: 'table',
     filters: { hubPlantLinked: false, inverterBrand: 'Deye' },
     insightHints: 'solar hub unlinked deye',
+  },
+  [norm("Open AhmedUnni's proposal")]: {
+    metric: 'proposal_open_lookup',
+    viz: 'table',
+    filters: { search: 'ahmedunni' },
+    insightHints: 'open proposal ahmedunni',
+  },
+  [norm('open Ahmed Unni proposal')]: {
+    metric: 'proposal_open_lookup',
+    viz: 'table',
+    filters: { search: 'ahmed unni' },
+    insightHints: 'open proposal ahmed unni',
+  },
+  [norm("What's on my day?")]: {
+    metric: 'my_day_summary',
+    viz: 'table',
+    insightHints: 'my day tasks',
+  },
+  [norm('Data Sense summary')]: {
+    metric: 'data_sense_summary',
+    viz: 'table',
+    insightHints: 'data sense summary',
   },
   [norm('Incentive eligible projects')]: {
     metric: 'projects_ops_detail',
@@ -1628,6 +1653,12 @@ const PHRASE_SALVAGE: PhraseSalvage[] = [
   {
     test: (q) =>
       /\b(proposal\s+engine|pe\s+(status|buckets?)|proposal[- ]ready)\b/.test(q) &&
+      // Leave bare “open/go to Proposal Engine” for navigate actions (PE home).
+      !(
+        /^(?:please\s+)?(?:open|go\s+to|take\s+me\s+to|launch|show)\s+(?:the\s+)?proposal\s+engine\s*[.!?]*$/.test(
+          q,
+        )
+      ) &&
       !(
         /\b(list|show|which|find)\b/.test(q) &&
         /\b(projects?|deals?)\b/.test(q)
@@ -1773,6 +1804,9 @@ export function matchExactChipIntent(
       matchPipelineHealthIntent(question, role) ||
       matchCustomerDetailLookupIntent(question, role) ||
       matchCustomersListIntent(question, role) ||
+      matchProposalOpenIntent(question, role) ||
+      matchMyDaySummaryIntent(question, role) ||
+      matchDataSenseSummaryIntent(question, role) ||
       matchSolarHubUsersIntent(question, role) ||
       matchProjectDetailLookupIntent(question, role) ||
       matchProjectsOpsDetailIntent(question, role) ||

@@ -37,6 +37,13 @@ describe('matchAskEditActionIntent', () => {
     expect(m?.autoNavigate).toBe(true);
   });
 
+  it('defers name-based open proposal to the proposal_open_lookup metric', async () => {
+    expect(await matchAskEditActionIntent('open Ahmed Unni proposal', UserRole.ADMIN)).toBeNull();
+    expect(
+      await matchAskEditActionIntent("Open AhmedUnni's proposal", UserRole.SALES),
+    ).toBeNull();
+  });
+
   it('does not steal PE Ready/Draft deal lists into open-proposal', async () => {
     expect(
       await matchAskEditActionIntent(

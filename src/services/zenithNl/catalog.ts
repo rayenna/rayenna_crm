@@ -52,6 +52,9 @@ export const ZENITH_NL_METRICS = [
   'ticket_resolution_time',
   'hub_plant_link_summary',
   'solar_hub_users_list',
+  'proposal_open_lookup',
+  'my_day_summary',
+  'data_sense_summary',
   'period_compare',
   'project_detail_lookup',
   'projects_ops_detail',
@@ -654,6 +657,33 @@ export const METRIC_CATALOG: MetricCatalogEntry[] = [
     roles: [UserRole.ADMIN, UserRole.OPERATIONS, UserRole.MANAGEMENT],
   },
   {
+    metric: 'proposal_open_lookup',
+    description:
+      'Open a customer’s Proposal Engine workspace by name or SL (fuzzy match). Shows one or more projects with PE Ready/Draft/Not started; row click opens PE dashboard for that CRM project',
+    defaultViz: 'table',
+    roles: [UserRole.ADMIN, UserRole.MANAGEMENT, UserRole.SALES, UserRole.OPERATIONS],
+  },
+  {
+    metric: 'my_day_summary',
+    description:
+      'List today’s My Day tasks (open and due) for the signed-in user — Open My Day CTA; row opens linked project when present',
+    defaultViz: 'table',
+    roles: [
+      UserRole.ADMIN,
+      UserRole.MANAGEMENT,
+      UserRole.SALES,
+      UserRole.OPERATIONS,
+      UserRole.FINANCE,
+    ],
+  },
+  {
+    metric: 'data_sense_summary',
+    description:
+      'Data Sense needs-review summary: count + sample projects with primary quality issue; Open Projects Needs Review filter',
+    defaultViz: 'table',
+    roles: [UserRole.ADMIN, UserRole.MANAGEMENT, UserRole.SALES],
+  },
+  {
     metric: 'install_by_status',
     description:
       'Late-stage Project Status counts (Under installation → Subsidy credited) — not Installation Status field',
@@ -828,32 +858,32 @@ export const EXAMPLE_QUESTIONS_BY_ROLE: Record<string, string[]> = {
 export const EXAMPLE_MORE_QUESTIONS_BY_ROLE: Record<string, string[]> = {
   SALES: [
     'Call list for today',
-    'Subsidy chase pack',
-    'Sales Review achievement',
+    "What's on my day?",
+    'Open Proposal Engine',
     'Show my ageing pipeline',
   ],
   MANAGEMENT: [
-    'Morning priorities',
-    'Subsidy chase pack',
+    'Data Sense summary',
+    'Open Chart Builder',
     'Sales Review achievement',
     'Margin & Mix summary',
   ],
   ADMIN: [
-    'What should I work on this morning?',
-    'Chase subsidy credit',
-    'Delivery Control blockers',
+    'Data Sense summary',
+    'Go to Chart Builder',
+    'Solar Hub Help',
     'List lost deals with active PE proposals',
   ],
   OPERATIONS: [
-    'Pending subsidy with missing docs',
-    'Delivery Control blockers',
+    'Solar Hub Help',
+    'Solar Hub Maintenance',
     'Subsidy clock',
-    'Projects with feasibility pending',
+    "What's on my day?",
   ],
   FINANCE: [
-    'Stalled deals plus payments',
+    'Open Tally Export',
     'Collections outstanding',
-    'Thin margin jobs',
+    "What's on my day?",
     'Payment mode mix',
   ],
 };
@@ -910,6 +940,9 @@ const METRIC_EXAMPLE_ASK: Partial<Record<ZenithNlMetric, string>> = {
   ticket_resolution_time: 'Ticket resolution time',
   hub_plant_link_summary: 'Hub plant link status',
   solar_hub_users_list: 'Unlinked Solar Hub users with Deye inverters',
+  proposal_open_lookup: "Open AhmedUnni's proposal",
+  my_day_summary: "What's on my day?",
+  data_sense_summary: 'Data Sense summary',
   period_compare: 'Quarter on quarter revenue growth',
   project_detail_lookup: 'Status of SL 1',
   projects_ops_detail: 'Projects missing documents',
@@ -1319,6 +1352,17 @@ export function followUpsForMetric(metric: ZenithNlMetric, role: UserRole): stri
       'Hub plant link status',
       'Show Solis IDs',
       'Never logged in Solar Hub users',
+    ],
+    proposal_open_lookup: [
+      'Status of SL 1',
+      'Customer details for Ramesh',
+      'List PE Ready deals',
+    ],
+    my_day_summary: ['Open My Day', 'Who should I call today?', 'Data Sense summary'],
+    data_sense_summary: [
+      'Projects Needing Review',
+      "What's on my day?",
+      'Status of SL 1',
     ],
   };
   const list = (common[metric] ?? suggestedQuestionsForRole(role)).filter((q) => {

@@ -51,6 +51,11 @@ export function isPeAskHref(href: string | undefined | null): href is string {
   return Boolean(href && href.startsWith('pe:'))
 }
 
+/** Ask action sentinel for Proposal Engine home (no project pre-selected). */
+export function isPeHomeAskHref(href: string | undefined | null): boolean {
+  return href === 'pe-home'
+}
+
 export function peProjectIdFromHref(href: string): string {
   return href.slice(3).trim()
 }

@@ -14,6 +14,7 @@ import {
   allEmailsFromCustomer,
   allPhonesFromCustomer,
 } from '../../utils/consumerCustomerProfile';
+import { getAskCustomerDisplayName } from '../../utils/customerRecord';
 import { getCustomerTypeChartLabel } from '../../utils/customerTypeCharts';
 import { formatContactPersonName, parseContactsPayload } from '../../utils/customerContacts';
 import type { ZenithNlIntent, ZenithNlViz } from './catalog';
@@ -52,6 +53,7 @@ function money(n: number | null | undefined): string {
 }
 
 function displayName(c: {
+  customerType?: string | null;
   customerName?: string | null;
   firstName?: string | null;
   middleName?: string | null;
@@ -59,14 +61,7 @@ function displayName(c: {
   prefix?: string | null;
   companyName?: string | null;
 }): string {
-  const parts = [c.prefix, c.firstName, c.middleName, c.lastName]
-    .map((p) => p?.trim())
-    .filter(Boolean)
-    .join(' ')
-    .trim();
-  if (parts) return parts;
-  if (c.companyName?.trim()) return c.companyName.trim();
-  return c.customerName?.trim() || 'Unknown';
+  return getAskCustomerDisplayName(c);
 }
 
 /** Format CRM phone/email JSON arrays and contactNumbers for Ask tables. */

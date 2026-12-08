@@ -53,6 +53,30 @@ describe('matchAskActionIntent', () => {
     );
   });
 
+  it('opens Chart Builder for Admin/Management only', () => {
+    expect(matchAskActionIntent('Open Chart Builder', UserRole.ADMIN)?.href).toBe(
+      '/reports/chart-builder',
+    );
+    expect(matchAskActionIntent('Go to Chart Builder', UserRole.MANAGEMENT)?.href).toBe(
+      '/reports/chart-builder',
+    );
+    expect(matchAskActionIntent('Open Chart Builder', UserRole.SALES)).toBeNull();
+  });
+
+  it('opens Proposal Engine home without auto-navigating CRM', () => {
+    const m = matchAskActionIntent('Open Proposal Engine', UserRole.SALES);
+    expect(m?.action).toBe('go_proposal_engine');
+    expect(m?.href).toBe('pe-home');
+    expect(m?.autoNavigate).toBe(false);
+  });
+
+  it('opens Solar Hub Help and About', () => {
+    expect(matchAskActionIntent('Solar Hub Help', UserRole.OPERATIONS)?.href).toBe(
+      '/solar-hub/help',
+    );
+    expect(matchAskActionIntent('Open About', UserRole.FINANCE)?.href).toBe('/about');
+  });
+
   it('opens new project', () => {
     expect(matchAskActionIntent('new project', UserRole.SALES)?.href).toBe('/projects/new');
   });

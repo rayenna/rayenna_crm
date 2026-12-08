@@ -355,4 +355,11 @@ describe('matchPhraseChipIntent', () => {
       'proposal_engine_buckets',
     );
   });
+
+  it('does not steal Go-to module phrases as analytics chips', () => {
+    expect(matchExactChipIntent('Open Chart Builder', UserRole.ADMIN)).toBeNull();
+    expect(matchExactChipIntent('Open About', UserRole.ADMIN)).toBeNull();
+    expect(matchExactChipIntent('Open Tally Export', UserRole.ADMIN)).toBeNull();
+    expect(matchExactChipIntent('Open Proposal Engine', UserRole.ADMIN)).toBeNull();
+  });
 });

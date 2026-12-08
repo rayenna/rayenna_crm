@@ -196,6 +196,8 @@ export function resolveAskProjectsHref(args: {
 }): string | null {
   const executed = args.executedHref?.trim() || '';
   if (executed.includes('id=')) return executed;
+  // Proposal Engine deep-links must not be rewritten to /projects?id=…
+  if (executed.startsWith('pe:')) return executed;
   const ids = projectIdsFromAskViz(args.viz);
   const candidate = executed || args.fallbackHref;
   const shouldPin =
@@ -641,6 +643,18 @@ export function projectsHrefForIntent(
       const qs = params.toString();
       return qs ? `/solar-hub/users?${qs}` : '/solar-hub/users';
     }
+    case 'proposal_open_lookup': {
+      const search = intent.filters?.search?.trim();
+      if (search && /^SL:(\d+)$/i.test(search)) {
+        return buildZenithNlProjectsHref({ search: search.replace(/^SL:/i, '') }, dateFilter);
+      }
+      if (search) return buildZenithNlProjectsHref({ search }, dateFilter);
+      return '/projects?peBucket=active';
+    }
+    case 'my_day_summary':
+      return '/zenith?myday=1';
+    case 'data_sense_summary':
+      return '/projects?dataSenseNeedsReview=true';
     case 'lost_competition_breakdown':
       return '/reports/lost-deals';
     case 'payment_mode_mix':

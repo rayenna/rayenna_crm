@@ -108,6 +108,9 @@ import {
   execProjectsOpsDetail,
 } from './zenithNl/projectDetailAsk';
 import { execSolarHubUsersList } from './zenithNl/solarHubAsk';
+import { execProposalOpenLookup } from './zenithNl/proposalOpenAsk';
+import { execMyDaySummary } from './zenithNl/myDayAsk';
+import { execDataSenseSummary } from './zenithNl/dataSenseAsk';
 import {
   execCustomerDetailLookup,
   execCustomersListSlice,
@@ -672,6 +675,10 @@ Rules:
   - "status of SL 123" / "what's the status of Ramesh" / "Rosa Suja project details" → project_detail_lookup with filters.search ("SL:123" or customer name). Project identity lookup ignores FY/month date bar (same as customer detail).
   - "customer details for Ramesh" / "Rosa Suja customer details" → customer_detail_lookup; "list customers in Kochi" → customers_list_slice
   - Solar Hub users: "unlinked/unliked Solar Hub users with Deye inverters" → solar_hub_users_list (filters.hubPlantLinked=false, inverterBrand=Deye). Linked to a cloud → hubPlantCloud solis|deye|sunways. Never logged in / inactive hub users also use solar_hub_users_list. Open CTA goes to /solar-hub/users with plant+inverter query params — never Projects for these asks.
+  - "open AhmedUnni's proposal" / "open Ahmed Unni proposal" / "open proposal for SL 12" → proposal_open_lookup (fuzzy name like customer/project detail). NEVER project_detail_lookup. Shows PE Ready/Draft/Not started for one or more projects; row href pe:{crmProjectId} opens Proposal Engine dashboard.
+  - "what's on my day?" / "my day tasks" → my_day_summary (task table; CTA /zenith?myday=1). Bare "Open My Day" stays a navigate action.
+  - "Data Sense summary" / "which projects need review" → data_sense_summary (quality gaps table; CTA /projects?dataSenseNeedsReview=true).
+  - Navigate: "open Chart Builder", "Solar Hub help", "open Proposal Engine" (PE home), "open About", Users/Audit/Tally.
   - "show all apartments/residential/commercial in customer master" → customers_list_slice with filters.customerType (APARTMENT|RESIDENTIAL|COMMERCIAL); never put "customer master" in filters.city
   - "list/show … projects/deals" with any Projects-list filter (project status, payment status, installation status, type, customer type, city, salesperson, ops, loan, pending subsidy, documents, PE bucket, panel/inverter brand, bank, DCR, system/roof, capacity, hub link, incentive, data sense) → projects_list_slice with those filters. Do not use proposal_engine_buckets for a named list of deals.
   - "list projects with installation pending" → projects_list_slice filters.installationStatus=PENDING (not projectStatus)
@@ -2638,6 +2645,16 @@ async function executeMetric(
       return execHubPlantLinkSummary(where);
     case 'solar_hub_users_list':
       return execSolarHubUsersList(intent);
+    case 'proposal_open_lookup':
+      return execProposalOpenLookup(intent, {
+        salespersonId: ctx.role === UserRole.SALES ? ctx.userId : undefined,
+      });
+    case 'my_day_summary':
+      return execMyDaySummary(ctx.userId);
+    case 'data_sense_summary':
+      return execDataSenseSummary({
+        salespersonId: ctx.role === UserRole.SALES ? ctx.userId : undefined,
+      });
     case 'project_detail_lookup':
       return execProjectDetailLookup(where, intent, ctx.role);
     case 'projects_ops_detail':

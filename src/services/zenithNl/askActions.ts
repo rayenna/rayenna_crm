@@ -32,8 +32,11 @@ export const ZENITH_ASK_ACTIONS = [
   'go_solar_hub_provisioning',
   'go_solar_hub_unlinked',
   'go_solar_hub_maintenance',
+  'go_solar_hub_help',
   'go_lost_deals',
   'go_reports',
+  'go_chart_builder',
+  'go_proposal_engine',
   'go_sales_review',
   'go_delivery_control',
   'go_collections_cash',
@@ -42,6 +45,7 @@ export const ZENITH_ASK_ACTIONS = [
   'go_tally_export',
   'go_users',
   'go_audit',
+  'go_about',
   'go_change_password',
   'go_help',
   'show_tip',
@@ -123,8 +127,11 @@ const ACTION_ROLES: Record<ZenithAskActionId, UserRole[]> = {
   go_solar_hub_provisioning: SOLAR_HUB_ROLES,
   go_solar_hub_unlinked: SOLAR_HUB_ROLES,
   go_solar_hub_maintenance: SOLAR_HUB_ROLES,
+  go_solar_hub_help: SOLAR_HUB_ROLES,
   go_lost_deals: [UserRole.ADMIN, UserRole.MANAGEMENT],
   go_reports: [UserRole.ADMIN, UserRole.MANAGEMENT, UserRole.SALES, UserRole.OPERATIONS, UserRole.FINANCE],
+  go_chart_builder: [UserRole.ADMIN, UserRole.MANAGEMENT],
+  go_proposal_engine: DASHBOARD,
   go_sales_review: [UserRole.ADMIN, UserRole.MANAGEMENT, UserRole.SALES],
   go_delivery_control: [UserRole.ADMIN, UserRole.MANAGEMENT, UserRole.SALES, UserRole.OPERATIONS],
   go_collections_cash: [UserRole.ADMIN, UserRole.MANAGEMENT, UserRole.FINANCE, UserRole.SALES],
@@ -133,6 +140,7 @@ const ACTION_ROLES: Record<ZenithAskActionId, UserRole[]> = {
   go_tally_export: [UserRole.ADMIN, UserRole.FINANCE],
   go_users: [UserRole.ADMIN],
   go_audit: [UserRole.ADMIN],
+  go_about: ALL_STAFF,
   go_change_password: ALL_STAFF,
   go_help: ALL_STAFF,
   show_tip: ALL_STAFF,
@@ -346,6 +354,53 @@ const EXACT: Record<string, ExactBuilder> = {
     '/solar-hub/provisioning',
     'Solar Hub Provisioning',
     'Opening Solar Hub provisioning…',
+  ),
+  [norm('Solar Hub Maintenance')]: exact(
+    'go_solar_hub_maintenance',
+    '/solar-hub/maintenance',
+    'Solar Hub Maintenance',
+    'Opening Solar Hub maintenance…',
+  ),
+  [norm('Solar Hub Help')]: exact(
+    'go_solar_hub_help',
+    '/solar-hub/help',
+    'Solar Hub Help',
+    'Opening Solar Hub Help…',
+  ),
+  [norm('Go to Chart Builder')]: exact(
+    'go_chart_builder',
+    '/reports/chart-builder',
+    'Chart Builder',
+    'Opening Chart Builder…',
+  ),
+  [norm('Open Chart Builder')]: exact(
+    'go_chart_builder',
+    '/reports/chart-builder',
+    'Chart Builder',
+    'Opening Chart Builder…',
+  ),
+  [norm('Go to Proposal Engine')]: (role) =>
+    actionAllowedForRole('go_proposal_engine', role)
+      ? build('go_proposal_engine', 'pe-home', 'Proposal Engine', 'Opening Proposal Engine…', false)
+      : null,
+  [norm('Open Proposal Engine')]: (role) =>
+    actionAllowedForRole('go_proposal_engine', role)
+      ? build('go_proposal_engine', 'pe-home', 'Proposal Engine', 'Opening Proposal Engine…', false)
+      : null,
+  [norm('Go to About')]: exact('go_about', '/about', 'About', 'Opening About…'),
+  [norm('Open About')]: exact('go_about', '/about', 'About', 'Opening About…'),
+  [norm('Open Users')]: exact('go_users', '/users', 'Users', 'Opening Users…'),
+  [norm('Open Audit & Security')]: exact(
+    'go_audit',
+    '/audit-security',
+    'Audit & Security',
+    'Opening Audit & Security…',
+  ),
+  [norm('Open Tally Export')]: exact(
+    'go_tally_export',
+    '/tally-export',
+    'Tally Export',
+    'Opening Tally Export…',
   ),
   [norm('Show Tip of the Day')]: exact(
     'show_tip',
@@ -693,7 +748,11 @@ export function matchAskActionIntent(
     if (!actionAllowedForRole('go_reports', role)) return null;
     return build('go_reports', '/reports', 'Reports', 'Opening Reports…');
   }
-  if (/solar\s*hub\s+provision/.test(key) || /\bprovisioning\b/.test(key)) {
+  if (
+    /solar\s*hub\s+provision/.test(key) ||
+    /\bopen\s+provisioning\b/.test(key) ||
+    (/^(go\s+to\s+|open\s+)?provisioning$/.test(key) && !/\bcustomer\b/.test(key))
+  ) {
     if (!actionAllowedForRole('go_solar_hub_provisioning', role)) return null;
     return build(
       'go_solar_hub_provisioning',
@@ -711,7 +770,7 @@ export function matchAskActionIntent(
       'Opening Solar Hub unlinked plants…',
     );
   }
-  if (/solar\s*hub\s+maintenance/.test(key)) {
+  if (/solar\s*hub\s+maintenance/.test(key) || /\bhub\s+maintenance\b/.test(key)) {
     if (!actionAllowedForRole('go_solar_hub_maintenance', role)) return null;
     return build(
       'go_solar_hub_maintenance',
@@ -720,9 +779,50 @@ export function matchAskActionIntent(
       'Opening Solar Hub maintenance…',
     );
   }
-  if (/^(go\s+to\s+)?solar\s*hub\b/.test(key)) {
+  if (/solar\s*hub\s+help\b/.test(key) || /\bhub\s+help\b/.test(key)) {
+    if (!actionAllowedForRole('go_solar_hub_help', role)) return null;
+    return build(
+      'go_solar_hub_help',
+      '/solar-hub/help',
+      'Solar Hub Help',
+      'Opening Solar Hub Help…',
+    );
+  }
+  if (/^(go\s+to\s+)?solar\s*hub\b/.test(key) || /^open\s+solar\s*hub\b/.test(key)) {
     if (!actionAllowedForRole('go_solar_hub', role)) return null;
     return build('go_solar_hub', '/solar-hub', 'Solar Hub', 'Opening Solar Hub…');
+  }
+  if (
+    isNavigateToNamedScreen(key, /^(chart\s+builder)$/) ||
+    /\bopen\s+chart\s+builder\b/.test(key) ||
+    /\bgo\s+to\s+chart\s+builder\b/.test(key)
+  ) {
+    if (!actionAllowedForRole('go_chart_builder', role)) return null;
+    return build(
+      'go_chart_builder',
+      '/reports/chart-builder',
+      'Chart Builder',
+      'Opening Chart Builder…',
+    );
+  }
+  if (
+    (/^(go\s+to\s+|open\s+)?proposal\s+engine$/.test(key) ||
+      /\bopen\s+(the\s+)?proposal\s+engine\b/.test(key)) &&
+    !/\b(for|sl|draft|ready|not\s+started|buckets?|missing)\b/.test(key) &&
+    !wantsPeDealList(key)
+  ) {
+    if (!actionAllowedForRole('go_proposal_engine', role)) return null;
+    return build(
+      'go_proposal_engine',
+      'pe-home',
+      'Proposal Engine',
+      'Opening Proposal Engine…',
+      false,
+    );
+  }
+  if (/^(go\s+to\s+|open\s+)?about$/.test(key)) {
+    if (!actionAllowedForRole('go_about', role)) return null;
+    return build('go_about', '/about', 'About', 'Opening About…');
   }
   if (
     /^(go\s+to\s+)?(old\s+)?dashboard$/.test(key) ||
@@ -749,11 +849,11 @@ export function matchAskActionIntent(
 
 /** Example action chips shown alongside analytics examples (role-filtered). */
 export const ACTION_EXAMPLE_CHIPS_BY_ROLE: Partial<Record<UserRole, string[]>> = {
-  [UserRole.SALES]: ['New Customer', 'Open My Day', 'Create a Support Ticket'],
-  [UserRole.MANAGEMENT]: ['Open My Day', 'Overdue Support Tickets', 'Open Pending Subsidy Projects'],
-  [UserRole.ADMIN]: ['New User', 'Open My Day', 'Go to Audit & Security'],
-  [UserRole.OPERATIONS]: ['Under Installation Projects', 'Create a Support Ticket', 'Solar Hub Provisioning'],
-  [UserRole.FINANCE]: ['Go to Tally Export', 'Availing Loan Projects', 'Customer Search'],
+  [UserRole.SALES]: ['New Customer', 'Open My Day', 'Open Proposal Engine'],
+  [UserRole.MANAGEMENT]: ['Open Chart Builder', 'Overdue Support Tickets', 'Open Proposal Engine'],
+  [UserRole.ADMIN]: ['Go to Chart Builder', 'Go to Audit & Security', 'Solar Hub Help'],
+  [UserRole.OPERATIONS]: ['Solar Hub Provisioning', 'Solar Hub Maintenance', 'Solar Hub Help'],
+  [UserRole.FINANCE]: ['Open Tally Export', 'Availing Loan Projects', 'Open About'],
 };
 
 /** Extra task chips for edit/write navigation (shown in More questions / help). */

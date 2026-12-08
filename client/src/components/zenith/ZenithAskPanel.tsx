@@ -18,8 +18,13 @@ import ChartPanel from './ChartPanel'
 import { AskBarChart, AskPieChart, buildAskChartData } from './ZenithAskCharts'
 import AskRowActions, { askRowProjectId, askRowTicketId } from './AskRowActions'
 import AskCohortActions, { askMetricSupportsCohortCta } from './AskCohortActions'
-import { isPeAskHref } from '../../lib/openProposalEngine'
-import { openProposalEngineForProject, peProjectIdFromHref } from '../../lib/openProposalEngine'
+import {
+  isPeAskHref,
+  isPeHomeAskHref,
+  openProposalEngine,
+  openProposalEngineForProject,
+  peProjectIdFromHref,
+} from '../../lib/openProposalEngine'
 import { formatZenithFilterSummary } from '../../utils/zenithFilterSummary'
 import type { ZenithNlTableRow } from '../../types/zenithNlQuery'
 
@@ -446,6 +451,10 @@ export default function ZenithAskPanel({
 }: Props) {
   const navigate = useNavigate()
   const leaveTo = (href: string) => {
+    if (isPeAskHref(href)) {
+      void openProposalEngineForProject(peProjectIdFromHref(href))
+      return
+    }
     onNavigateAway?.()
     navigate(href)
   }
@@ -572,7 +581,7 @@ export default function ZenithAskPanel({
         {result && result.ok && result.kind === 'action' ? (
           <>
             <p className="zenith-ask-result__insight">{result.message}</p>
-            {isPeAskHref(result.href) ? (
+            {isPeHomeAskHref(result.href) || isPeAskHref(result.href) ? (
               <button
                 type="button"
                 className="zenith-ask-result__cta"
@@ -583,7 +592,8 @@ export default function ZenithAskPanel({
                     href: result.href,
                     chipMatch: result.chipMatch,
                   })
-                  void openProposalEngineForProject(peProjectIdFromHref(result.href))
+                  if (isPeHomeAskHref(result.href)) void openProposalEngine()
+                  else void openProposalEngineForProject(peProjectIdFromHref(result.href))
                 }}
               >
                 {result.label} →
@@ -697,30 +707,51 @@ export default function ZenithAskPanel({
               askMetricSupportsCohortCta(result.intent.metric) &&
               result.projectsHref.startsWith('/projects')
             ) ? (
-              <Link
-                to={result.projectsHref}
-                className="zenith-ask-result__cta"
-                onClick={() => {
-                  trackZenithAskEvent('ask_open_projects', {
-                    role,
-                    metric: result.intent.metric,
-                    chipMatch: result.chipMatch,
-                  })
-                  onNavigateAway?.()
-                }}
-              >
-                {result.projectsHref.startsWith('/support-tickets')
-                  ? 'Open Support Tickets →'
-                  : result.projectsHref.startsWith('/customers')
-                    ? 'Open Customer Master →'
-                    : result.projectsHref.startsWith('/help')
-                      ? 'Open in Help →'
-                      : result.projectsHref.startsWith('/reports')
-                        ? 'Open in Reports →'
-                        : result.projectsHref.startsWith('/solar-hub')
-                          ? 'Open in Solar Hub →'
-                          : 'Open in Projects →'}
-              </Link>
+              isPeAskHref(result.projectsHref) ? (
+                <button
+                  type="button"
+                  className="zenith-ask-result__cta"
+                  onClick={() => {
+                    trackZenithAskEvent('ask_open_projects', {
+                      role,
+                      metric: result.intent.metric,
+                      chipMatch: result.chipMatch,
+                    })
+                    void openProposalEngineForProject(peProjectIdFromHref(result.projectsHref!))
+                  }}
+                >
+                  Open in Proposal Engine →
+                </button>
+              ) : (
+                <Link
+                  to={result.projectsHref}
+                  className="zenith-ask-result__cta"
+                  onClick={() => {
+                    trackZenithAskEvent('ask_open_projects', {
+                      role,
+                      metric: result.intent.metric,
+                      chipMatch: result.chipMatch,
+                    })
+                    onNavigateAway?.()
+                  }}
+                >
+                  {result.projectsHref.startsWith('/support-tickets')
+                    ? 'Open Support Tickets →'
+                    : result.projectsHref.startsWith('/customers')
+                      ? 'Open Customer Master →'
+                      : result.projectsHref.startsWith('/help')
+                        ? 'Open in Help →'
+                        : result.projectsHref.startsWith('/reports')
+                          ? 'Open in Reports →'
+                          : result.projectsHref.startsWith('/solar-hub')
+                            ? 'Open in Solar Hub →'
+                            : result.projectsHref.includes('myday=')
+                              ? 'Open My Day →'
+                              : result.projectsHref.startsWith('/about')
+                                ? 'Open About →'
+                                : 'Open in Projects →'}
+                </Link>
+              )
             ) : null}
           </>
         ) : null}

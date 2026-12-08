@@ -10,6 +10,7 @@ import {
   UserRole,
 } from '@prisma/client';
 import prisma from '../../prisma';
+import { getAskCustomerDisplayName } from '../../utils/customerRecord';
 import type { ZenithNlIntent, ZenithNlViz } from './catalog';
 import { metricAllowedForRole } from './catalog';
 import {
@@ -162,6 +163,7 @@ function money(n: number | null | undefined): string {
 
 /** Same composed-name logic as customer detail — first+middle+last beats a lone firstName initial. */
 function customerLabel(c: {
+  customerType?: string | null;
   prefix?: string | null;
   firstName?: string | null;
   middleName?: string | null;
@@ -169,18 +171,11 @@ function customerLabel(c: {
   customerName?: string | null;
   companyName?: string | null;
 } | null): string {
-  if (!c) return 'Unknown';
-  const parts = [c.prefix, c.firstName, c.middleName, c.lastName]
-    .map((p) => p?.trim())
-    .filter(Boolean)
-    .join(' ')
-    .trim();
-  if (parts) return parts;
-  if (c.companyName?.trim()) return c.companyName.trim();
-  return c.customerName?.trim() || 'Unknown';
+  return getAskCustomerDisplayName(c);
 }
 
 function customerNameFields(c: {
+  customerType?: string | null;
   prefix?: string | null;
   firstName?: string | null;
   middleName?: string | null;
@@ -190,10 +185,10 @@ function customerNameFields(c: {
 } | null): Array<string | null | undefined> {
   return [
     c?.customerName,
+    c?.companyName,
     c?.firstName,
     c?.middleName,
     c?.lastName,
-    c?.companyName,
     customerLabel(c),
   ];
 }
@@ -251,6 +246,15 @@ export function matchProjectDetailLookupIntent(
     };
   }
 
+  // Never steal “open … proposal” — that belongs to proposal_open_lookup.
+  if (/\b(proposal|pe)\b/.test(q) && /\b(open|draft|show|generate|view|launch)\b/.test(q)) {
+    return null;
+  }
+  if (/\bproposal\b/.test(q) && !/\b(project\s+details?|status\s+of|details?\s+of)\b/.test(q)) {
+    // “AhmedUnni's proposal” / bare “… proposal” without project-detail wording
+    return null;
+  }
+
   // Name lookup: require status/details/open/project-for — never bare “show …”
   // (avoids stealing “show Solis ID …” / “show payment timeline”).
   // Also accept name-first: “Rosa Suja project details” (parity with customer detail phrasing).
@@ -267,7 +271,17 @@ export function matchProjectDetailLookupIntent(
     const name = named[1].replace(/[.?!]+$/, '').trim();
     const blocked =
       /^(the|my|our|all|this|last|next|a|an|project|projects|status|payment|feasibility|documents?|hub|solis|deye|sunways|incentive|commissioning|remarks?|notes?|customer|customers)$/;
-    if (name.length >= 2 && !blocked.test(name) && !/\b(solis|deye|sunways|panel|inverter)\b/.test(name)) {
+    // Do not steal module Go-to phrases (“open chart builder”, “open about”, “open tally export”).
+    const moduleNav =
+      /\b(chart\s+builder|tally(\s+export)?|proposal\s+engine|audit(\s*(&|and)?\s*security)?|about|users?|solar\s*hub|reports?|zenith|dashboard|help|margin(\s*(&|and)?\s*mix)?|collections(\s*(&|and)\s*cash)?|delivery\s+control|funnel\s+velocity|sales\s+review|lost\s+deals?|support\s+tickets?|change\s+password)\b/.test(
+        name,
+      );
+    if (
+      name.length >= 2 &&
+      !blocked.test(name) &&
+      !moduleNav &&
+      !/\b(solis|deye|sunways|panel|inverter)\b/.test(name)
+    ) {
       return {
         metric: 'project_detail_lookup',
         viz: 'table',
@@ -579,6 +593,7 @@ export async function execProjectDetailLookup(
         slNo: true,
         customer: {
           select: {
+            customerType: true,
             prefix: true,
             firstName: true,
             middleName: true,
@@ -617,7 +632,7 @@ export async function execProjectDetailLookup(
           ],
           rows: ranked.map((r) => ({
             slNo: r.item.slNo,
-            customer: r.name,
+            customer: customerLabel(r.item.customer) || r.name,
             score: `${Math.round(r.score * 100)}%`,
             projectId: r.item.id,
             href: `/projects/${r.item.id}`,
@@ -817,6 +832,7 @@ function projectDetailInclude(role: UserRole) {
   return {
     customer: {
       select: {
+        customerType: true,
         customerName: true,
         prefix: true,
         firstName: true,
