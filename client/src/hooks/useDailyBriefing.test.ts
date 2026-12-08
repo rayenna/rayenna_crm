@@ -11,15 +11,16 @@ describe('briefingTodayYmd', () => {
 })
 
 describe('shouldAutoOpenBriefing', () => {
-  it('opens when nothing was stored', () => {
+  it('opens once for a brand-new user with no history', () => {
     expect(shouldAutoOpenBriefing(null, '2026-10-22')).toBe(true)
   })
 
-  it('stays closed for the same IST day after dismiss', () => {
+  it('stays closed after any prior dismiss day (quiet first paint)', () => {
     expect(shouldAutoOpenBriefing('2026-10-22', '2026-10-22')).toBe(false)
+    expect(shouldAutoOpenBriefing('2026-10-22', '2026-10-23')).toBe(false)
   })
 
-  it('opens again the next IST day', () => {
-    expect(shouldAutoOpenBriefing('2026-10-22', '2026-10-23')).toBe(true)
+  it('stays closed when auto-open was marked done', () => {
+    expect(shouldAutoOpenBriefing(null, '2026-10-23', { autoOpenDone: true })).toBe(false)
   })
 })

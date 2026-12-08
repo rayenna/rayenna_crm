@@ -676,7 +676,7 @@ export default function ZenithExecutiveBody({
       {showOverview ? (
         <>
           <div className="zenith-kpi-ticker-stack">
-          {/* Row 1: capacity / pipeline / revenue / profit — Row 2: conversion + list KPIs (5 for Admin/Mgmt) */}
+          {/* KPIs → Needs you → Today's work (P1 spine). Secondary queues below. */}
           <div id="zenith-kpis" className="space-y-2.5 sm:space-y-3 scroll-mt-28">
             <div className="grid w-full grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
               {kpiRow1.map((k, i) => renderKpiTile(k, i))}
@@ -687,19 +687,6 @@ export default function ZenithExecutiveBody({
               </div>
             ) : null}
           </div>
-          {insightsBar}
-          {(role === UserRole.SALES ||
-            role === UserRole.ADMIN ||
-            role === UserRole.MANAGEMENT) && (
-            <div id="zenith-leaderboard" className="w-full scroll-mt-28 shrink-0 min-w-0">
-              <Leaderboard
-                projects={explorerProjects}
-                currentUser={{ id: user?.id ?? '', name: user?.name ?? '' }}
-                dateFilter={dateFilter}
-                onOpenListMode={onOpenDrawerListMode}
-              />
-            </div>
-          )}
           <ZenithPriorityRibbon
             items={priorityItems}
             isLoading={hitListPending}
@@ -707,7 +694,40 @@ export default function ZenithExecutiveBody({
           />
           </div>
 
-          {/* Row 2: Things needing attention | Weighted open pipeline — equal height */}
+          {/* Today's work: My Day + Hit List */}
+          <div
+            className="grid w-full grid-cols-1 gap-3 scroll-mt-28 min-[744px]:grid-cols-2 min-[744px]:items-stretch min-[744px]:gap-4"
+            aria-label="Today's work"
+          >
+            <div
+              id="zenith-todays-plan"
+              className="zenith-overview-panel flex min-h-0 min-w-0 flex-col scroll-mt-28"
+            >
+              <DashboardMyDayPlanCard fillHeight paired className="h-full" />
+            </div>
+            {hitListPending ? (
+              <div id="zenith-hit-list" className="zenith-overview-panel flex min-h-0 min-w-0 flex-col">
+                <ZenithHitListPanelSkeleton />
+              </div>
+            ) : showHitList ? (
+              <div
+                id="zenith-hit-list"
+                className="zenith-overview-panel flex min-h-0 min-w-0 flex-col scroll-mt-28 max-lg:overflow-visible lg:overflow-hidden"
+              >
+                <HitList
+                  hitList={hitListResult.hitList}
+                  totalAtRisk={hitListResult.totalAtRisk}
+                  allClear={hitListResult.allClear}
+                  role={role}
+                  onOpenDrawer={(p) => onOpenProjectQuickDrawer(p)}
+                />
+              </div>
+            ) : null}
+          </div>
+
+          {insightsBar}
+
+          {/* Secondary: attention + forecast (not competing with Today's work) */}
           <div className="grid w-full grid-cols-1 gap-3 scroll-mt-28 min-[744px]:grid-cols-2 min-[744px]:items-stretch min-[744px]:gap-4">
             <div className="zenith-overview-panel flex min-h-0 min-w-0 flex-col scroll-mt-28">
               <DashboardLifecycleBrandReminder
@@ -734,33 +754,18 @@ export default function ZenithExecutiveBody({
             </div>
           </div>
 
-          {/* Row 3: Today's plan | Today's Hit List — same panel height */}
-          <div className="grid w-full grid-cols-1 gap-3 scroll-mt-28 min-[744px]:grid-cols-2 min-[744px]:items-stretch min-[744px]:gap-4">
-            <div
-              id="zenith-todays-plan"
-              className="zenith-overview-panel flex min-h-0 min-w-0 flex-col scroll-mt-28"
-            >
-              <DashboardMyDayPlanCard fillHeight paired className="h-full" />
+          {(role === UserRole.SALES ||
+            role === UserRole.ADMIN ||
+            role === UserRole.MANAGEMENT) && (
+            <div id="zenith-leaderboard" className="w-full scroll-mt-28 shrink-0 min-w-0">
+              <Leaderboard
+                projects={explorerProjects}
+                currentUser={{ id: user?.id ?? '', name: user?.name ?? '' }}
+                dateFilter={dateFilter}
+                onOpenListMode={onOpenDrawerListMode}
+              />
             </div>
-            {hitListPending ? (
-              <div id="zenith-hit-list" className="zenith-overview-panel flex min-h-0 min-w-0 flex-col">
-                <ZenithHitListPanelSkeleton />
-              </div>
-            ) : showHitList ? (
-              <div
-                id="zenith-hit-list"
-                className="zenith-overview-panel flex min-h-0 min-w-0 flex-col scroll-mt-28 max-lg:overflow-visible lg:overflow-hidden"
-              >
-                <HitList
-                  hitList={hitListResult.hitList}
-                  totalAtRisk={hitListResult.totalAtRisk}
-                  allClear={hitListResult.allClear}
-                  role={role}
-                  onOpenDrawer={(p) => onOpenProjectQuickDrawer(p)}
-                />
-              </div>
-            ) : null}
-          </div>
+          )}
         </>
       ) : (
         insightsBar
@@ -806,14 +811,9 @@ export default function ZenithExecutiveBody({
         />
         <div className="space-y-3">
         <header id="zenith-charts" className="scroll-mt-24 px-0.5">
-          <h2
-            className="zenith-display text-lg sm:text-xl font-bold text-[color:var(--text-primary)] tracking-tight"
-            style={{ fontFamily: "'Syne', sans-serif" }}
-          >
-            Explore the landscape
-          </h2>
+          <h2 className="zenith-section-title">Explore the landscape</h2>
           <p
-            className="zenith-explore-section-intro mt-1.5 text-[11px] sm:text-xs text-[color:var(--text-muted)] italic leading-snug max-w-2xl"
+            className="zenith-explore-section-intro mt-1.5 text-[12px] sm:text-xs text-[color:var(--text-muted)] italic leading-snug max-w-2xl"
             style={{ fontFamily: 'DM Sans, sans-serif' }}
           >
             These charts are live: click any bar, point, or slice to open matching projects in the quick

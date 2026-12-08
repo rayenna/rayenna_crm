@@ -3396,17 +3396,21 @@ router.post(
         relative = { phrase: periodCompare.phrase };
         dateSource = 'question';
       } else {
+        const matchCommandBar = req.body?.matchCommandBar === true;
         let preferredDefault: AskDefaultPeriod | null = null;
-        try {
-          preferredDefault = (await getUserAskPreferences(userId)).defaultPeriod;
-        } catch {
-          preferredDefault = null;
+        if (!matchCommandBar) {
+          try {
+            preferredDefault = (await getUserAskPreferences(userId)).defaultPeriod;
+          } catch {
+            preferredDefault = null;
+          }
         }
         const resolved = resolveAskDateFilter(
           question,
           commandBarDates,
           new Date(),
           preferredDefault,
+          { matchCommandBar },
         );
         dateFilter = resolved.dateFilter;
         if (resolved.relative) {

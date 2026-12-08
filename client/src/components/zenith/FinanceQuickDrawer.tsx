@@ -22,6 +22,7 @@ import {
   ZENITH_DRAWER_PANEL_CLASS,
 } from './zenithDrawerMotion'
 import ZenithDrawerPortal from './ZenithDrawerPortal'
+import ZenithDrawerProgressive from './ZenithDrawerProgressive'
 import { clearZenithDrawerBodyLock } from '../../utils/zenithDrawerLifecycle'
 import { toast as showToast } from 'react-hot-toast'
 import { ErrorModal } from '../common/ErrorModal'
@@ -397,164 +398,180 @@ export default function FinanceQuickDrawer({
                   </div>
                 ) : null}
 
-                <div className="rounded-xl border border-[color:var(--border-default)] bg-[color:var(--bg-input)] px-3 py-3 space-y-2.5">
-                  <div className="flex justify-between gap-3 text-[13px]">
-                    <span className="text-[color:var(--text-muted)]">Payment status</span>
-                    <span className="text-[color:var(--text-primary)] font-medium text-right">
-                      {paymentStatusLabel(project?.paymentStatus)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-3 text-[13px]">
-                    <span className="text-[color:var(--text-muted)]">Project value</span>
-                    <span className="text-[color:var(--text-primary)] font-medium tabular-nums text-right">
-                      {formatINR(project?.projectCost ?? null)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-3 text-[13px]">
-                    <span className="text-[color:var(--text-muted)]">System capacity</span>
-                    <span className="text-[color:var(--text-primary)] font-medium tabular-nums text-right">
-                      {formatZenithSystemCapacityKw(project?.systemCapacity, 'notSet')}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-3 text-[13px]">
-                    <span className="text-[color:var(--text-muted)]">Total amount received</span>
-                    <span className="text-[color:var(--text-primary)] font-medium tabular-nums text-right">
-                      {formatINR(project?.totalAmountReceived ?? null)}
-                    </span>
-                  </div>
-                  <div className="flex justify-between gap-3 text-[13px]">
-                    <span className="text-[color:var(--text-muted)]">Balance pending</span>
-                    <span className="text-[color:var(--accent-gold)] font-semibold tabular-nums text-right">
-                      {formatINR(project?.balanceAmount ?? null)}
-                    </span>
-                  </div>
-                </div>
-
-                {project && projectAllowsPaymentReminder(project) ? (
-                  <div className="mt-3">
-                    <button
-                      type="button"
-                      onClick={() => setShowPaymentReminder(true)}
-                      className="inline-flex min-h-[40px] w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-[color:var(--accent-teal-border)] bg-[color:var(--accent-teal-muted)] px-3 py-2 text-sm font-semibold text-[color:var(--accent-teal)] transition-colors hover:opacity-95"
-                    >
-                      Draft payment reminder
-                    </button>
-                    <p className="mt-1.5 text-[11px] text-[color:var(--text-muted)]">
-                      Editable WhatsApp/email draft. Rayenna does not send it for you.
-                    </p>
-                  </div>
-                ) : null}
-
-                {projectId ? (
-                  <div className="mt-5">
-                    <ZenithDrawerRemarksPanel projectId={projectId} enabled={isOpen && !!projectId} />
-                  </div>
-                ) : null}
-
-                {canEdit && project && project.projectStatus !== ProjectStatus.LOST ? (
-                  <>
-                    <div className="mt-5">
-                      <div className="text-[11px] uppercase tracking-[0.08em] text-[color:var(--text-muted)] mb-2">
-                        Log activity
-                      </div>
-                      <textarea
-                        id="finance-drawer-remark-textarea"
-                        value={noteText}
-                        onChange={(e) => setNoteText(e.target.value.slice(0, 500))}
-                        rows={3}
-                        placeholder="Payment follow-up, receipt reference, customer commitment…"
-                        className="w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[14px] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-teal-muted)] focus:border-[color:var(--accent-teal)]"
-                        style={{ resize: 'vertical', minHeight: 80 }}
-                      />
-                      <div className="mt-1 text-right text-[11px] text-[color:var(--text-muted)]">
-                        {noteText.length}/500 characters
-                      </div>
-                      <button
-                        type="button"
-                        disabled={saving || !noteText.trim()}
-                        onClick={async () => {
-                          if (!project) return
-                          const text = noteText.trim()
-                          if (!text) return
-                          setSaving(true)
-                          setError(null)
-                          try {
-                            const r = await safePostProjectRemark(project.id, text)
-                            setNoteText('')
-                            if (r.queued) {
-                              runQueuedToast()
-                            } else {
-                              await invalidateAfterSave(project.id)
-                              runToast('✓ Activity logged')
-                            }
-                          } catch (e: unknown) {
-                            setError(getFriendlyApiErrorMessage(e))
-                          } finally {
-                            setSaving(false)
-                          }
-                        }}
-                        className="mt-2 w-full rounded-xl border border-[color:var(--border-strong)] bg-transparent px-4 py-2.5 text-[14px] text-[color:var(--text-primary)] hover:border-[color:var(--accent-teal-border)] hover:text-[color:var(--accent-teal)] hover:bg-[color:var(--accent-teal-muted)] transition-colors disabled:opacity-60"
-                      >
-                        {saving ? 'Saving…' : 'Log activity'}
-                      </button>
-                    </div>
-
-                    <div className="my-5 h-px bg-[color:var(--border-default)]" />
-
-                    <div>
-                      <div className="text-[11px] uppercase tracking-[0.08em] text-[color:var(--text-muted)] mb-2">
-                        Record payment
-                      </div>
-                      <label className="block text-[12px] text-[color:var(--text-secondary)] mb-1">
-                        Payment amount (₹)
-                      </label>
-                      <input
-                        type="number"
-                        min={0}
-                        step="0.01"
-                        value={paymentAmountInput}
-                        onChange={(e) => setPaymentAmountInput(e.target.value)}
-                        placeholder="Amount received"
-                        className="w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[15px] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-teal-muted)] focus:border-[color:var(--accent-teal)]"
-                      />
-                      <label className="block text-[12px] text-[color:var(--text-secondary)] mt-3 mb-1">
-                        Payment date
-                      </label>
-                      <input
-                        type="date"
-                        max={paymentDateMax}
-                        value={paymentDateInput}
-                        onChange={(e) => setPaymentDateInput(e.target.value)}
-                        className="zenith-quick-drawer-date w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[14px] text-[color:var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-teal-muted)] focus:border-[color:var(--accent-teal)]"
-                      />
-                      {paymentDateMissing ? (
-                        <p className="mt-1.5 text-[12px] text-[color:var(--accent-red)]">
-                          Payment date is required when amount is entered.
-                        </p>
-                      ) : null}
-                      <button
-                        type="button"
-                        disabled={
-                          saving ||
-                          !project ||
-                          !hasPaymentAmount ||
-                          paymentDateMissing ||
-                          !paymentDateInput.trim()
-                        }
-                        onClick={requestSaveRecordedPayment}
-                        className="mt-3 w-full rounded-xl bg-[color:var(--accent-teal)] text-[color:var(--text-inverse)] text-[14px] font-semibold py-3 transition-all disabled:opacity-60 hover:brightness-110"
-                      >
-                        {saving ? 'Saving…' : 'Update payment'}
-                      </button>
-                      <p className="mt-2 text-[11px] text-[color:var(--text-muted)] leading-snug">
-                        Pending → Advance Received. Partial → Payment 1, then 2, then 3 (same as Payment Tracking on the
-                        project). If this amount is{' '}
-                        <span className="text-[color:var(--text-secondary)]">≥ balance pending</span>, it is recorded
-                        under Last Payment only. Totals and status follow the same rules as the full project form.
-                      </p>
-                    </div>
-                  </>
-                ) : null}
+                <ZenithDrawerProgressive
+                  sections={[
+                    {
+                      id: 'summary',
+                      title: 'Summary',
+                      defaultOpen: !canEdit,
+                      children: (
+                        <>
+                          <div className="rounded-xl border border-[color:var(--border-default)] bg-[color:var(--bg-input)] px-3 py-3 space-y-2.5">
+                            <div className="flex justify-between gap-3 text-[13px]">
+                              <span className="text-[color:var(--text-muted)]">Payment status</span>
+                              <span className="text-[color:var(--text-primary)] font-medium text-right">
+                                {paymentStatusLabel(project?.paymentStatus)}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-3 text-[13px]">
+                              <span className="text-[color:var(--text-muted)]">Project value</span>
+                              <span className="text-[color:var(--text-primary)] font-medium tabular-nums text-right">
+                                {formatINR(project?.projectCost ?? null)}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-3 text-[13px]">
+                              <span className="text-[color:var(--text-muted)]">System capacity</span>
+                              <span className="text-[color:var(--text-primary)] font-medium tabular-nums text-right">
+                                {formatZenithSystemCapacityKw(project?.systemCapacity, 'notSet')}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-3 text-[13px]">
+                              <span className="text-[color:var(--text-muted)]">Total amount received</span>
+                              <span className="text-[color:var(--text-primary)] font-medium tabular-nums text-right">
+                                {formatINR(project?.totalAmountReceived ?? null)}
+                              </span>
+                            </div>
+                            <div className="flex justify-between gap-3 text-[13px]">
+                              <span className="text-[color:var(--text-muted)]">Balance pending</span>
+                              <span className="text-[color:var(--accent-gold)] font-semibold tabular-nums text-right">
+                                {formatINR(project?.balanceAmount ?? null)}
+                              </span>
+                            </div>
+                          </div>
+                          {project && projectAllowsPaymentReminder(project) ? (
+                            <div className="mt-3">
+                              <button
+                                type="button"
+                                onClick={() => setShowPaymentReminder(true)}
+                                className="inline-flex min-h-[40px] w-full touch-manipulation items-center justify-center gap-2 rounded-xl border border-[color:var(--accent-teal-border)] bg-[color:var(--accent-teal-muted)] px-3 py-2 text-sm font-semibold text-[color:var(--accent-teal)] transition-colors hover:opacity-95"
+                              >
+                                Draft payment reminder
+                              </button>
+                              <p className="mt-1.5 text-[12px] text-[color:var(--text-muted)]">
+                                Editable WhatsApp/email draft. Rayenna does not send it for you.
+                              </p>
+                            </div>
+                          ) : null}
+                        </>
+                      ),
+                    },
+                    {
+                      id: 'act',
+                      title: 'Act',
+                      defaultOpen: Boolean(canEdit && project && project.projectStatus !== ProjectStatus.LOST),
+                      children:
+                        canEdit && project && project.projectStatus !== ProjectStatus.LOST ? (
+                          <>
+                            <div className="mb-4">
+                              <div className="zenith-drawer-section-label">Record payment</div>
+                              <label className="block text-[12px] text-[color:var(--text-secondary)] mb-1">
+                                Payment amount (₹)
+                              </label>
+                              <input
+                                type="number"
+                                min={0}
+                                step="0.01"
+                                value={paymentAmountInput}
+                                onChange={(e) => setPaymentAmountInput(e.target.value)}
+                                placeholder="Amount received"
+                                className="w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[15px] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-teal-muted)] focus:border-[color:var(--accent-teal)]"
+                              />
+                              <label className="block text-[12px] text-[color:var(--text-secondary)] mt-3 mb-1">
+                                Payment date
+                              </label>
+                              <input
+                                type="date"
+                                max={paymentDateMax}
+                                value={paymentDateInput}
+                                onChange={(e) => setPaymentDateInput(e.target.value)}
+                                className="zenith-quick-drawer-date w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[14px] text-[color:var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-teal-muted)] focus:border-[color:var(--accent-teal)]"
+                              />
+                              {paymentDateMissing ? (
+                                <p className="mt-1.5 text-[12px] text-[color:var(--accent-red)]">
+                                  Payment date is required when amount is entered.
+                                </p>
+                              ) : null}
+                              <button
+                                type="button"
+                                disabled={
+                                  saving ||
+                                  !project ||
+                                  !hasPaymentAmount ||
+                                  paymentDateMissing ||
+                                  !paymentDateInput.trim()
+                                }
+                                onClick={requestSaveRecordedPayment}
+                                className="mt-3 w-full rounded-xl bg-[color:var(--accent-teal)] text-[color:var(--text-inverse)] text-[14px] font-semibold py-3 transition-all disabled:opacity-60 hover:brightness-110"
+                              >
+                                {saving ? 'Saving…' : 'Update payment'}
+                              </button>
+                              <p className="mt-2 text-[12px] text-[color:var(--text-muted)] leading-snug">
+                                Pending → Advance Received. Partial → Payment 1, then 2, then 3. Totals follow the
+                                project form rules.
+                              </p>
+                            </div>
+                            <div>
+                              <div className="zenith-drawer-section-label">Log activity</div>
+                              <textarea
+                                id="finance-drawer-remark-textarea"
+                                value={noteText}
+                                onChange={(e) => setNoteText(e.target.value.slice(0, 500))}
+                                rows={3}
+                                placeholder="Payment follow-up, receipt reference, customer commitment…"
+                                className="w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[14px] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-teal-muted)] focus:border-[color:var(--accent-teal)]"
+                                style={{ resize: 'vertical', minHeight: 80 }}
+                              />
+                              <div className="mt-1 text-right text-[12px] text-[color:var(--text-muted)]">
+                                {noteText.length}/500 characters
+                              </div>
+                              <button
+                                type="button"
+                                disabled={saving || !noteText.trim()}
+                                onClick={async () => {
+                                  if (!project) return
+                                  const text = noteText.trim()
+                                  if (!text) return
+                                  setSaving(true)
+                                  setError(null)
+                                  try {
+                                    const r = await safePostProjectRemark(project.id, text)
+                                    setNoteText('')
+                                    if (r.queued) {
+                                      runQueuedToast()
+                                    } else {
+                                      await invalidateAfterSave(project.id)
+                                      runToast('✓ Activity logged')
+                                    }
+                                  } catch (e: unknown) {
+                                    setError(getFriendlyApiErrorMessage(e))
+                                  } finally {
+                                    setSaving(false)
+                                  }
+                                }}
+                                className="mt-2 w-full rounded-xl border border-[color:var(--border-strong)] bg-transparent px-4 py-2.5 text-[14px] text-[color:var(--text-primary)] hover:border-[color:var(--accent-teal-border)] hover:text-[color:var(--accent-teal)] hover:bg-[color:var(--accent-teal-muted)] transition-colors disabled:opacity-60"
+                              >
+                                {saving ? 'Saving…' : 'Log activity'}
+                              </button>
+                            </div>
+                          </>
+                        ) : (
+                          <p className="text-[13px] text-[color:var(--text-muted)]">
+                            No payment actions available for this project.
+                          </p>
+                        ),
+                    },
+                    {
+                      id: 'history',
+                      title: 'History',
+                      defaultOpen: false,
+                      children: projectId ? (
+                        <ZenithDrawerRemarksPanel projectId={projectId} enabled={isOpen && !!projectId} />
+                      ) : (
+                        <p className="text-[13px] text-[color:var(--text-muted)]">No history yet.</p>
+                      ),
+                    },
+                  ]}
+                />
               </motion.div>
             ) : null}
           </AnimatePresence>

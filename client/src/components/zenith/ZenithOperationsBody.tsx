@@ -479,14 +479,9 @@ export default function ZenithOperationsBody({
         />
         <div className="space-y-3">
         <header id="zenith-charts" className="scroll-mt-24 px-0.5">
-          <h2
-            className="zenith-display text-lg sm:text-xl font-bold text-[color:var(--text-primary)] tracking-tight"
-            style={{ fontFamily: "'Syne', sans-serif" }}
-          >
-            Explore the landscape
-          </h2>
+          <h2 className="zenith-section-title">Explore the landscape</h2>
           <p
-            className="zenith-explore-section-intro mt-1.5 text-[11px] sm:text-xs text-[color:var(--text-muted)] italic leading-snug max-w-2xl"
+            className="zenith-explore-section-intro mt-1.5 text-[12px] sm:text-xs text-[color:var(--text-muted)] italic leading-snug max-w-2xl"
             style={{ fontFamily: 'DM Sans, sans-serif' }}
           >
             These charts are live: click any bar, point, or slice to open matching projects in the quick

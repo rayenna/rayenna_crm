@@ -33,3 +33,30 @@ export function formatZenithFilterSummary(
 
   return parts.join(' · ')
 }
+
+/** Ask result filter pill — clearer when no FY is selected (P1). */
+export function formatZenithAskFilterPillLabel(
+  selectedFYs: string[],
+  selectedQuarters: string[],
+  selectedMonths: string[],
+  opts?: { phrase?: string | null; source?: string | null },
+): string {
+  if (opts?.phrase?.trim()) {
+    const phrase = opts.phrase.trim()
+    if (/^all fys?$/i.test(phrase)) return 'Across all years'
+    return opts.source === 'default' ? `${phrase} · default` : phrase
+  }
+  const hasSpecific =
+    selectedFYs.length > 0 || selectedQuarters.length > 0 || selectedMonths.length > 0
+  if (!hasSpecific) return 'Across all years'
+  const summary = formatZenithFilterSummary(selectedFYs, selectedQuarters, selectedMonths)
+  return /^all fys?/i.test(summary) ? 'Across all years' : summary
+}
+
+export function zenithAskFiltersAreActive(
+  selectedFYs: string[],
+  selectedQuarters: string[],
+  selectedMonths: string[],
+): boolean {
+  return selectedFYs.length > 0 || selectedQuarters.length > 0 || selectedMonths.length > 0
+}

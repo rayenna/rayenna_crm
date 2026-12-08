@@ -41,7 +41,7 @@ export default function ZenithPriorityRibbon({
         role="status"
       >
         <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[color:var(--accent-teal)]" aria-hidden />
-        <span className="text-[11px] font-semibold text-[color:var(--accent-teal)]">
+        <span className="text-[12px] font-semibold text-[color:var(--accent-teal)]">
           All caught up in this view
         </span>
       </div>
@@ -54,7 +54,7 @@ export default function ZenithPriorityRibbon({
       role="navigation"
       aria-label="Needs your attention"
     >
-      <span className="mr-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[color:var(--text-muted)]">
+      <span className="mr-0.5 text-[12px] font-bold uppercase tracking-[0.12em] text-[color:var(--text-muted)] min-[744px]:text-[11px]">
         Needs you
       </span>
       {items.map((item) => (
@@ -63,7 +63,7 @@ export default function ZenithPriorityRibbon({
           type="button"
           onClick={() => onNavigate(item.scrollTargetId)}
           className={[
-            'inline-flex min-h-[32px] items-center rounded-full border px-2.5 py-1 text-[11px] font-semibold transition touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--accent-teal)]',
+            'inline-flex min-h-[32px] items-center rounded-full border px-2.5 py-1 text-[12px] font-semibold transition touch-manipulation focus-visible:outline focus-visible:outline-2 focus-visible:outline-[color:var(--accent-teal)] min-[744px]:text-[11px]',
             severityClass(item.severity),
           ].join(' ')}
         >

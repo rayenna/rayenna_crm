@@ -22,3 +22,11 @@ export function setZenithAskDateFilters(next: ZenithAskDateFilters | null): void
 export function getZenithAskDateFilters(): ZenithAskDateFilters {
   return current
 }
+
+/** Ask dock / panel → Zenith page clears FY/Qtr/Mo (P1). */
+export const ZENITH_ASK_RESET_FILTERS_EVENT = 'zenith-ask-reset-filters'
+
+export function requestZenithAskFilterReset(): void {
+  if (typeof window === 'undefined') return
+  window.dispatchEvent(new Event(ZENITH_ASK_RESET_FILTERS_EVENT))
+}

@@ -37,7 +37,8 @@ export function getZenithMobileNavItems(
         ...(showAsk ? [askItem] : []),
         { id: 'pipeline', label: 'Pipeline', icon: Target },
         { id: 'charts', label: 'Charts', icon: BarChart3 },
-        { id: 'more', label: 'More', icon: MoreHorizontal },
+        // P2: role-clear label (was catch-all “More”)
+        { id: 'more', label: 'Segments', icon: MoreHorizontal },
       ]
     case UserRole.OPERATIONS:
       return [
@@ -52,7 +53,7 @@ export function getZenithMobileNavItems(
         ...(showAsk ? [askItem] : []),
         { id: 'pipeline', label: 'Payments', icon: Target },
         { id: 'charts', label: 'Charts', icon: BarChart3 },
-        { id: 'more', label: 'More', icon: MoreHorizontal },
+        { id: 'more', label: 'Mix', icon: MoreHorizontal },
       ]
     default:
       return [

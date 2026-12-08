@@ -12,7 +12,6 @@ import ZenithAskComposer from '../components/zenith/ZenithAskComposer'
 import ZenithAskPanel from '../components/zenith/ZenithAskPanel'
 import ZenithAskAdoptionStats from '../components/zenith/ZenithAskAdoptionStats'
 import ZenithAskPrefsBar from '../components/zenith/ZenithAskPrefsBar'
-import AskChipWithFav from '../components/zenith/AskChipWithFav'
 import { useZenithAskPreferences } from '../hooks/useZenithAskPreferences'
 import {
   mergeFavoriteAskChips,
@@ -42,9 +41,13 @@ import OperationsQuickDrawer from '../components/zenith/OperationsQuickDrawer'
 import OfflineBanner from '../components/OfflineBanner'
 import { useOfflineSync, ZENITH_DATA_SYNCED } from '../hooks/useOfflineSync'
 import { useMyDaySnapshotQuery } from '../hooks/useMyDaySnapshotQuery'
-import { useZenithNarrowLayout } from '../hooks/useZenithNarrowLayout'
+import { useZenithLayoutMode } from '../hooks/useZenithNarrowLayout'
+import ZenithAskStarter, {
+  buildZenithAskStarterList,
+  markZenithAskSuccess,
+} from '../components/zenith/ZenithAskStarter'
+import ZenithAskShortcutTip from '../components/zenith/ZenithAskShortcutTip'
 import ZenithMobileBottomNav from '../components/zenith/ZenithMobileBottomNav'
-import ZenithMobileStickyActions from '../components/zenith/ZenithMobileStickyActions'
 import {
   zenithMobileTabScrollId,
   type ZenithMobileTab,
@@ -86,7 +89,10 @@ import { trackZenithAskEvent } from '../utils/zenithAskAnalytics'
 import { zenithAskMappedLabel } from '../utils/zenithAskMappedLabel'
 import { handleZenithAskAction } from '../utils/zenithAskActionHref'
 import { openZenithAskDock } from '../utils/zenithAskOpen'
-import { setZenithAskDateFilters } from '../utils/zenithAskDateFilters'
+import {
+  setZenithAskDateFilters,
+  ZENITH_ASK_RESET_FILTERS_EVENT,
+} from '../utils/zenithAskDateFilters'
 import type {
   ZenithAskHistoryItem,
   ZenithNlPriorContext,
@@ -247,7 +253,7 @@ const Zenith = () => {
     showZenithAsk && user?.role && (askResult || askError) && !askLoading && !askPanelDismissed,
   )
 
-  const narrow = useZenithNarrowLayout()
+  const { phone: phoneChrome, tablet } = useZenithLayoutMode()
   /** Mobile always opens on Today (overview); do not restore last tab across login/sessions. */
   const [mobileTab, setMobileTab] = useState<ZenithMobileTab>('overview')
 
@@ -255,11 +261,21 @@ const Zenith = () => {
     setMobileTab(tab)
   }, [])
 
-  /** Mobile Ask tab only — laptop Ask is the floating window from the header. */
-  const showAskSurface = Boolean(showZenithAsk && narrow && mobileTab === 'ask')
+  /** Phone Ask tab only — tablet/laptop Ask is the floating dock. */
+  const showAskSurface = Boolean(showZenithAsk && phoneChrome && mobileTab === 'ask')
+
+  const askStarterQuestions = buildZenithAskStarterList(
+    askPrefs.preferences.favoriteQuestions,
+    askExampleChips,
+    4,
+  )
+  const askBrowseQuestions = [
+    ...askTryChips.filter((q) => !askStarterQuestions.includes(q)),
+    ...askMoreChips.filter((q) => !askStarterQuestions.includes(q) && !askTryChips.includes(q)),
+  ]
 
   const focusAskInput = useCallback(() => {
-    if (!narrow) {
+    if (!phoneChrome) {
       openZenithAskDock({ focus: true })
       return
     }
@@ -276,7 +292,7 @@ const Zenith = () => {
       }
     }
     window.requestAnimationFrame(() => tryFocus(10))
-  }, [narrow, handleMobileTabChange])
+  }, [phoneChrome, handleMobileTabChange])
 
   /** `/` or `A` — floating Ask on laptop, Ask tab on phone. */
   useEffect(() => {
@@ -344,7 +360,7 @@ const Zenith = () => {
     ) => {
       const q = question.trim()
       if (!q || !showZenithAsk || !isOnline) return
-      if (narrow) handleMobileTabChange('ask')
+      if (phoneChrome) handleMobileTabChange('ask')
       const started = Date.now()
       setAskPanelDismissed(false)
       setAskLoading(true)
@@ -358,6 +374,8 @@ const Zenith = () => {
           fy: selectedFYs,
           quarter: selectedQuarters,
           month: selectedMonths,
+          /** Empty Command Bar = Across all years (do not apply Ask prefs default FY). */
+          matchCommandBar: true,
           prior: askPriorRef.current,
         })
         setAskResult(res.data)
@@ -365,6 +383,7 @@ const Zenith = () => {
           setRemainingAsks(res.data.quota.remaining)
         }
         if (res.data.ok && res.data.kind === 'action') {
+          markZenithAskSuccess()
           trackZenithAskEvent('ask_action', {
             role: user?.role,
             action: res.data.action,
@@ -378,6 +397,7 @@ const Zenith = () => {
             return
           }
         } else if (res.data.ok && res.data.kind === 'metric') {
+          markZenithAskSuccess()
           pushAskHistory(res.data)
           trackZenithAskEvent('ask_success', {
             role: user?.role,
@@ -416,7 +436,7 @@ const Zenith = () => {
     [
       showZenithAsk,
       isOnline,
-      narrow,
+      phoneChrome,
       handleMobileTabChange,
       selectedFYs,
       selectedQuarters,
@@ -439,7 +459,7 @@ const Zenith = () => {
     next.delete('ask')
     next.delete('askRun')
     setSearchParams(next, { replace: true })
-    if (!narrow) {
+    if (!phoneChrome) {
       openZenithAskDock({
         question: askQ || undefined,
         run: Boolean(askQ && askRun && isOnline),
@@ -462,7 +482,7 @@ const Zenith = () => {
     showZenithAsk,
     searchParams,
     isOnline,
-    narrow,
+    phoneChrome,
     focusAskInput,
     setSearchParams,
     runZenithAsk,
@@ -487,17 +507,17 @@ const Zenith = () => {
     (targetId: string) => {
       if (!user?.role) return
       const tab = resolveZenithSectionMobileTab(targetId, user.role)
-      if (narrow && tab) {
+      if (phoneChrome && tab) {
         handleMobileTabChange(tab)
       }
       requestZenithPanelExpand(targetId)
-      const delay = narrow && tab ? 140 : 50
+      const delay = phoneChrome && tab ? 140 : 50
       window.setTimeout(() => {
         scrollToZenithElementId(targetId)
         flashZenithSection(targetId)
       }, delay)
     },
-    [narrow, user?.role, handleMobileTabChange],
+[phoneChrome, user?.role, handleMobileTabChange],
   )
 
   const showExecHitList =
@@ -506,11 +526,11 @@ const Zenith = () => {
     user?.role === UserRole.ADMIN
 
   useEffect(() => {
-    if (!narrow || !user?.role) return
+    if (!phoneChrome || !user?.role) return
     const id = zenithMobileTabScrollId(mobileTab, user.role, { showHitList: showExecHitList })
     const frame = window.requestAnimationFrame(() => scrollToZenithElementId(id))
     return () => window.cancelAnimationFrame(frame)
-  }, [mobileTab, narrow, user?.role, showExecHitList])
+  }, [mobileTab, phoneChrome, user?.role, showExecHitList])
 
   const fyCacheKey = zenithQueryCacheKey(['dashboard', 'fys', user?.role])
 
@@ -659,6 +679,12 @@ const Zenith = () => {
     setSelectedMonths([])
   }, [])
 
+  useEffect(() => {
+    const onReset = () => handleResetFilters()
+    window.addEventListener(ZENITH_ASK_RESET_FILTERS_EVENT, onReset)
+    return () => window.removeEventListener(ZENITH_ASK_RESET_FILTERS_EVENT, onReset)
+  }, [handleResetFilters])
+
   /** Sales & Finance: QuickAction drawer. Admin, Management, Operations: operations lifecycle drawer. */
   const openZenithProjectQuickDrawer = useCallback(
     (p: QuickActionProjectRef, focus: ZenithAutoFocusSection | null = null) => {
@@ -688,9 +714,9 @@ const Zenith = () => {
 
   const openDrawerListMode = quickAction.openDrawerListMode
 
-  const mobileTabProp = narrow ? mobileTab : null
-  /** Solar News + AI Insights: desktop always; mobile only on Today (overview). */
-  const showTickers = !narrow || mobileTab === 'overview'
+  const mobileTabProp = phoneChrome ? mobileTab : null
+  /** AI Insights: desktop/tablet always; phone only on Today (overview). */
+  const showTickers = !phoneChrome || mobileTab === 'overview'
   /** First paint / empty cache only — keep previous tiles visible while a new filter refetch is in flight. */
   const showZenithSkeleton = Boolean(!hasZenithBodyData && isLoading)
 
@@ -778,9 +804,9 @@ const Zenith = () => {
 
   return (
     <div
-      className={`zenith-root zenith-animated-bg${narrow ? ' zenith-root--mobile-nav' : ''}${
-        narrow && mobileTab === 'ask' ? ' zenith-root--ask-tab' : ''
-      }`}
+      className={`zenith-root zenith-animated-bg${phoneChrome ? ' zenith-root--mobile-nav' : ''}${
+        tablet ? ' zenith-root--tablet' : ''
+      }${phoneChrome && mobileTab === 'ask' ? ' zenith-root--ask-tab' : ''}`}
     >
       {/* No overflow-x-clip here: CSS pairs non-visible overflow-x with overflow-y:auto and Chrome/Android PWA
           clips Recharts SVG while document-scrolling. Width is contained via zenith-root + min-w-0 / max-w-full. */}
@@ -818,18 +844,27 @@ const Zenith = () => {
         />
       </div>
 
+      {showZenithAsk ? (
+        <div className="zenith-exec-main mx-auto px-3 sm:px-5">
+          <ZenithAskShortcutTip enabled />
+        </div>
+      ) : null}
+
       {isOfflineSnapshot && hasZenithBodyData ? (
         <ZenithOfflineSnapshotBanner savedAt={offlineSnapshotAt} />
       ) : null}
 
       <div id="zenith-mobile-nav-sentinel" className="h-0 w-0 overflow-hidden" aria-hidden />
 
-      {/* Mobile Today: Solar News above KPIs (Ask lives on its own tab). */}
-      {narrow && user?.role && showTickers ? (
-        <SolarNewsTicker deferLoadMs={2000} />
+      {/* Industry news: collapsed by default so Priority + KPIs own the first viewport (P0). */}
+      {user?.role && showTickers ? (
+        <details className="zenith-news-disclosure">
+          <summary>Industry news</summary>
+          <SolarNewsTicker deferLoadMs={800} />
+        </details>
       ) : null}
 
-      {/* Mobile Ask tab: composer + chips + panel. Laptop uses the floating Ask window. */}
+      {/* Phone Ask tab: composer + starter + panel. Tablet/laptop use the floating Ask dock. */}
       {showAskSurface ? (
         <section
           id="zenith-ask-surface"
@@ -838,22 +873,20 @@ const Zenith = () => {
           }`}
           aria-label="Zenith Ask"
         >
-          {narrow ? (
-            <div className="zenith-ask-page-block__composer">
-              <ZenithAskComposer
-                value={askValue}
-                onChange={setAskValue}
-                onSubmit={(q, source) => {
-                  void runZenithAsk(q, source ?? 'typed')
-                }}
-                loading={askLoading}
-                isOnline={isOnline}
-                touchLayout
-                remainingAsks={remainingAsks}
-                mappedLabel={askLoading ? zenithAskMappedLabel(askValue) : null}
-              />
-            </div>
-          ) : null}
+          <div className="zenith-ask-page-block__composer">
+            <ZenithAskComposer
+              value={askValue}
+              onChange={setAskValue}
+              onSubmit={(q, source) => {
+                void runZenithAsk(q, source ?? 'typed')
+              }}
+              loading={askLoading}
+              isOnline={isOnline}
+              touchLayout
+              remainingAsks={remainingAsks}
+              mappedLabel={askLoading ? zenithAskMappedLabel(askValue) : null}
+            />
+          </div>
           {showAskSideSuggestions ? (
             <aside className="zenith-ask-suggestions" aria-label="Example questions">
               {user?.id ? (
@@ -863,83 +896,20 @@ const Zenith = () => {
                   onPreferencesChange={askPrefs.setPreferences}
                 />
               ) : null}
-              {isOnline ? (
-                <div className="zenith-ask-demo">
-                  <span className="zenith-ask-demo__label">Guided demo</span>
-                  <div className="zenith-ask-demo__chips">
-                    {askDemoChips.map((q) => (
-                      <button
-                        key={q}
-                        type="button"
-                        className="zenith-ask-examples__chip"
-                        onClick={() => {
-                          trackZenithAskEvent('ask_chip_click', { role: user?.role, source: 'chip' })
-                          void runZenithAsk(q, 'chip')
-                        }}
-                      >
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                  <ZenithAskAdoptionStats />
-                </div>
-              ) : null}
-              {askPlaybookChips.length > 0 ? (
-                <div className="zenith-ask-playbooks" aria-label="Guided playbooks">
-                  <span className="zenith-ask-playbooks__label">Playbooks</span>
-                  <div className="zenith-ask-examples zenith-ask-examples--panel">
-                    {askPlaybookChips.map((q) => (
-                      <AskChipWithFav
-                        key={q}
-                        question={q}
-                        disabled={!isOnline}
-                        preferences={askPrefs.preferences}
-                        onFavoritesChange={(next) => void saveAskFavorites(next)}
-                        onAsk={() => {
-                          trackZenithAskEvent('ask_chip_click', {
-                            role: user?.role,
-                            source: 'chip',
-                          })
-                          void runZenithAsk(q, 'chip')
-                        }}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-              {askTryChips.length > 0 ? (
-                <>
-                  <div className="zenith-ask-suggestions__head">
-                    <span className="zenith-ask-examples__label">Try asking</span>
-                    <p className="zenith-ask-suggestions__sub">
-                      Tap a prompt to run it with your current filters ({askFilterSummary})
-                      {!isOnline
-                        ? ' — reconnect to run Ask'
-                        : narrow
-                          ? ''
-                          : ' · Press / or A to focus Ask'}
-                    </p>
-                  </div>
-                  <div className="zenith-ask-examples zenith-ask-examples--panel">
-                    {askTryChips.map((q) => (
-                      <AskChipWithFav
-                        key={q}
-                        question={q}
-                        disabled={!isOnline}
-                        preferences={askPrefs.preferences}
-                        onFavoritesChange={(next) => void saveAskFavorites(next)}
-                        onAsk={() => {
-                          trackZenithAskEvent('ask_chip_click', {
-                            role: user?.role,
-                            source: 'chip',
-                          })
-                          void runZenithAsk(q, 'chip')
-                        }}
-                      />
-                    ))}
-                  </div>
-                </>
-              ) : null}
+              <ZenithAskStarter
+                starterQuestions={askStarterQuestions}
+                browseQuestions={[...askDemoChips, ...askBrowseQuestions]}
+                playbookQuestions={askPlaybookChips}
+                preferences={askPrefs.preferences}
+                onFavoritesChange={(next) => void saveAskFavorites(next)}
+                disabled={!isOnline}
+                filterSummary={askFilterSummary}
+                onAsk={(q) => {
+                  trackZenithAskEvent('ask_chip_click', { role: user?.role, source: 'chip' })
+                  void runZenithAsk(q, 'chip')
+                }}
+              />
+              {isOnline ? <ZenithAskAdoptionStats /> : null}
             </aside>
           ) : null}
           {!askPanelDismissed ? (
@@ -956,6 +926,7 @@ const Zenith = () => {
                 setAskError(null)
                 setAskPanelDismissed(true)
               }}
+              onResetFilters={handleResetFilters}
               onAskSuggestion={(q, source) => {
                 void runZenithAsk(q, source === 'catalog' ? 'catalog' : 'follow_up')
               }}
@@ -986,11 +957,6 @@ const Zenith = () => {
             </div>
           ) : null}
         </section>
-      ) : null}
-
-      {/* Desktop / laptop: Solar News under the command bar, then KPI tiles */}
-      {!narrow && user?.role && showTickers ? (
-        <SolarNewsTicker deferLoadMs={2000} />
       ) : null}
 
       {showQuickActionDrawer && quickAction.listMode && quickAction.isOpen ? (
@@ -1105,25 +1071,17 @@ const Zenith = () => {
         />
       ) : null}
 
-      {narrow && user?.role ? (
-        <>
-          <ZenithMobileStickyActions
-            onShowBriefing={showBriefing}
-            showAskLauncher={showZenithAsk && mobileTab !== 'ask'}
-            showBriefingLauncher={mobileTab !== 'ask'}
-            showBackToTop={mobileTab !== 'ask'}
-            onOpenAsk={focusAskInput}
-          />
-          <ZenithMobileBottomNav
-            role={user.role}
-            activeTab={mobileTab}
-            onTabChange={handleMobileTabChange}
-            showHitList={showExecHitList}
-            showAsk={showZenithAsk}
-            pendingSyncCount={pendingCount}
-            isOnline={isOnline}
-          />
-        </>
+      {/* P1: one chrome layer — bottom nav only (Ask + Briefing live in nav / command bar). */}
+      {phoneChrome && user?.role ? (
+        <ZenithMobileBottomNav
+          role={user.role}
+          activeTab={mobileTab}
+          onTabChange={handleMobileTabChange}
+          showHitList={showExecHitList}
+          showAsk={showZenithAsk}
+          pendingSyncCount={pendingCount}
+          isOnline={isOnline}
+        />
       ) : null}
 
       <AnimatePresence>
@@ -1140,7 +1098,7 @@ const Zenith = () => {
             myDaySnapshotLoading={myDaySnapQ.isLoading}
             myDaySnapshotError={myDaySnapQ.isError}
             onAskZenith={(q) => {
-              if (narrow) {
+              if (phoneChrome) {
                 void runZenithAsk(q, 'chip')
                 return
               }

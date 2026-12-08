@@ -25,7 +25,11 @@ import {
   openProposalEngineForProject,
   peProjectIdFromHref,
 } from '../../lib/openProposalEngine'
-import { formatZenithFilterSummary } from '../../utils/zenithFilterSummary'
+import {
+  formatZenithAskFilterPillLabel,
+  zenithAskFiltersAreActive,
+} from '../../utils/zenithFilterSummary'
+import { getZenithAskDateFilters } from '../../utils/zenithAskDateFilters'
 import type { ZenithNlTableRow } from '../../types/zenithNlQuery'
 
 function AskClarifyCatalog({
@@ -99,6 +103,18 @@ function formatCell(v: string | number | null | undefined | string[]): string {
       : v.toLocaleString('en-IN', { maximumFractionDigits: 2 })
   }
   return String(v)
+}
+
+function askProjectsHrefCtaLabel(href: string): string {
+  if (href.startsWith('/support-tickets')) return 'Open Support Tickets →'
+  if (href.startsWith('/customers')) return 'Open Customer Master →'
+  if (href.startsWith('/help')) return 'Open in Help →'
+  if (href.startsWith('/reports')) return 'Open in Reports →'
+  if (href.startsWith('/solar-hub')) return 'Open in Solar Hub →'
+  if (href.includes('myday=')) return 'Open My Day →'
+  if (href.startsWith('/about')) return 'Open About →'
+  if (href.startsWith('pe:')) return 'Open in Proposal Engine →'
+  return 'Open in Projects →'
 }
 
 /**
@@ -432,6 +448,8 @@ type Props = {
   onClose: () => void
   /** Floating Ask dock: close when leaving for Projects / Help / etc. */
   onNavigateAway?: () => void
+  /** Clear command-bar FY/Qtr/Mo (P1 filter pill). */
+  onResetFilters?: () => void
   onAskSuggestion: (q: string, source?: 'follow_up' | 'catalog') => void
   onReplayHistory: (item: ZenithAskHistoryItem) => void
 }
@@ -446,6 +464,7 @@ export default function ZenithAskPanel({
   mappedLabel = null,
   onClose,
   onNavigateAway,
+  onResetFilters,
   onAskSuggestion,
   onReplayHistory,
 }: Props) {
@@ -461,14 +480,23 @@ export default function ZenithAskPanel({
   if (!result && !error && !loading && history.length === 0) return null
 
   const ed = result?.effectiveDateFilter
-  const datePhrase = ed
-    ? ed.phrase ||
-      formatZenithFilterSummary(ed.selectedFYs, ed.selectedQuarters, ed.selectedMonths)
-    : filterSummary
-  const dateEyebrow =
-    ed?.source === 'default' && ed.phrase
-      ? `${ed.phrase} · default`
-      : datePhrase
+  const liveDates = getZenithAskDateFilters()
+  const filterFys = ed?.selectedFYs ?? liveDates.fy
+  const filterQuarters = ed?.selectedQuarters ?? liveDates.quarter
+  const filterMonths = ed?.selectedMonths ?? liveDates.month
+  const dateEyebrow = ed
+    ? formatZenithAskFilterPillLabel(filterFys, filterQuarters, filterMonths, {
+        phrase: ed.phrase,
+        source: ed.source,
+      })
+    : formatZenithAskFilterPillLabel(
+        liveDates.fy,
+        liveDates.quarter,
+        liveDates.month,
+        filterSummary ? { phrase: filterSummary } : undefined,
+      )
+  const filtersActive = zenithAskFiltersAreActive(filterFys, filterQuarters, filterMonths)
+  const canResetFilters = Boolean(onResetFilters && filtersActive && !ed?.phrase)
 
   const historyOnly = !result && !error && !loading && history.length > 0
 
@@ -487,9 +515,6 @@ export default function ZenithAskPanel({
               <p className="zenith-ask-result__eyebrow">
                 <ZenithAskIcon className="inline w-3 h-3 mr-1 -mt-0.5" aria-hidden />
                 Zenith Ask
-                {dateEyebrow ? (
-                  <span className="zenith-ask-result__filters"> · Using {dateEyebrow}</span>
-                ) : null}
               </p>
               {result?.question ? (
                 <p className="zenith-ask-result__question">{result.question}</p>
@@ -520,6 +545,23 @@ export default function ZenithAskPanel({
       </div>
 
       <div className="zenith-ask-result__body">
+        {!historyOnly && dateEyebrow ? (
+          <div className="zenith-ask-result__filter-row" role="status">
+            <p className="zenith-ask-result__filter-pill">
+              <span className="zenith-ask-result__filter-pill-label">Filters</span>
+              <span>{dateEyebrow}</span>
+            </p>
+            {canResetFilters ? (
+              <button
+                type="button"
+                className="zenith-ask-result__filter-reset"
+                onClick={() => onResetFilters?.()}
+              >
+                Clear filters
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {history.length > 0 ? (
           <div className="zenith-ask-history" aria-label="Ask history this session">
             {!historyOnly ? <p className="zenith-ask-history__label">This session</p> : null}
@@ -619,8 +661,59 @@ export default function ZenithAskPanel({
         ) : null}
 
         {result && result.ok && result.kind === 'metric' ? (
-          <>
+          <div className="zenith-ask-result__stack">
             <p className="zenith-ask-result__insight">{result.insight}</p>
+            {/* Primary CTA directly under insight (P0: Insight → CTA → content). */}
+            {!result.sections?.length &&
+            result.projectsHref &&
+            !(
+              result.viz.kind === 'table' &&
+              askMetricSupportsCohortCta(result.intent.metric) &&
+              result.projectsHref.startsWith('/projects')
+            ) ? (
+              isPeAskHref(result.projectsHref) ? (
+                <button
+                  type="button"
+                  className="zenith-ask-result__cta zenith-ask-result__primary-cta"
+                  onClick={() => {
+                    trackZenithAskEvent('ask_open_projects', {
+                      role,
+                      metric: result.intent.metric,
+                      chipMatch: result.chipMatch,
+                    })
+                    void openProposalEngineForProject(peProjectIdFromHref(result.projectsHref!))
+                  }}
+                >
+                  Open in Proposal Engine →
+                </button>
+              ) : (
+                <Link
+                  to={result.projectsHref}
+                  className="zenith-ask-result__cta zenith-ask-result__primary-cta"
+                  onClick={() => {
+                    trackZenithAskEvent('ask_open_projects', {
+                      role,
+                      metric: result.intent.metric,
+                      chipMatch: result.chipMatch,
+                    })
+                    onNavigateAway?.()
+                  }}
+                >
+                  {askProjectsHrefCtaLabel(result.projectsHref)}
+                </Link>
+              )
+            ) : null}
+            {result.intent.metric === 'support_tickets_summary' &&
+            result.viz.kind === 'table' &&
+            result.viz.rows.length === 0 ? (
+              <Link
+                to="/support-tickets?new=1"
+                className="zenith-ask-result__cta zenith-ask-result__primary-cta"
+                onClick={() => onNavigateAway?.()}
+              >
+                Create a support ticket →
+              </Link>
+            ) : null}
             {result.sections && result.sections.length > 0 ? (
               result.sections.map((section, si) => (
                 <div key={`${section.metric}-${si}`} className="zenith-ask-section">
@@ -672,17 +765,6 @@ export default function ZenithAskPanel({
                 />
               </>
             )}
-            {result.intent.metric === 'support_tickets_summary' &&
-            result.viz.kind === 'table' &&
-            result.viz.rows.length === 0 ? (
-              <Link
-                to="/support-tickets?new=1"
-                className="zenith-ask-result__cta"
-                onClick={() => onNavigateAway?.()}
-              >
-                Create a support ticket →
-              </Link>
-            ) : null}
             {result.followUps && result.followUps.length > 0 ? (
               <div className="zenith-ask-followups">
                 <p className="zenith-ask-followups__label">Follow up</p>
@@ -700,60 +782,7 @@ export default function ZenithAskPanel({
                 </div>
               </div>
             ) : null}
-            {!result.sections?.length &&
-            result.projectsHref &&
-            !(
-              result.viz.kind === 'table' &&
-              askMetricSupportsCohortCta(result.intent.metric) &&
-              result.projectsHref.startsWith('/projects')
-            ) ? (
-              isPeAskHref(result.projectsHref) ? (
-                <button
-                  type="button"
-                  className="zenith-ask-result__cta"
-                  onClick={() => {
-                    trackZenithAskEvent('ask_open_projects', {
-                      role,
-                      metric: result.intent.metric,
-                      chipMatch: result.chipMatch,
-                    })
-                    void openProposalEngineForProject(peProjectIdFromHref(result.projectsHref!))
-                  }}
-                >
-                  Open in Proposal Engine →
-                </button>
-              ) : (
-                <Link
-                  to={result.projectsHref}
-                  className="zenith-ask-result__cta"
-                  onClick={() => {
-                    trackZenithAskEvent('ask_open_projects', {
-                      role,
-                      metric: result.intent.metric,
-                      chipMatch: result.chipMatch,
-                    })
-                    onNavigateAway?.()
-                  }}
-                >
-                  {result.projectsHref.startsWith('/support-tickets')
-                    ? 'Open Support Tickets →'
-                    : result.projectsHref.startsWith('/customers')
-                      ? 'Open Customer Master →'
-                      : result.projectsHref.startsWith('/help')
-                        ? 'Open in Help →'
-                        : result.projectsHref.startsWith('/reports')
-                          ? 'Open in Reports →'
-                          : result.projectsHref.startsWith('/solar-hub')
-                            ? 'Open in Solar Hub →'
-                            : result.projectsHref.includes('myday=')
-                              ? 'Open My Day →'
-                              : result.projectsHref.startsWith('/about')
-                                ? 'Open About →'
-                                : 'Open in Projects →'}
-                </Link>
-              )
-            ) : null}
-          </>
+          </div>
         ) : null}
       </div>
     </section>

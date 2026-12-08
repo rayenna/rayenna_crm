@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { UserRole } from '../../types'
-import { useZenithNarrowLayout } from '../../hooks/useZenithNarrowLayout'
+import { useZenithLayoutMode } from '../../hooks/useZenithNarrowLayout'
 import { openZenithAskDock } from '../../utils/zenithAskOpen'
 import { ZenithAskIcon } from './zenithAskIcon'
 
@@ -19,7 +19,7 @@ export default function ZenithAskNavButton() {
   const { user } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
-  const narrow = useZenithNarrowLayout()
+  const { phone: phoneChrome } = useZenithLayoutMode()
   const [dockOpen, setDockOpen] = useState(false)
   const [hintOpen, setHintOpen] = useState(false)
   const allowed = Boolean(user?.role && ASK_ROLES.includes(user.role))
@@ -59,7 +59,7 @@ export default function ZenithAskNavButton() {
         onBlur={() => setHintOpen(false)}
         onClick={() => {
           setHintOpen(false)
-          if (onZenith && narrow) {
+          if (onZenith && phoneChrome) {
             navigate('/zenith?askFocus=1')
             return
           }

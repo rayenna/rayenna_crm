@@ -131,4 +131,19 @@ describe('resolveAskDateFilter', () => {
     expect(dateFilter.selectedFYs).toEqual([]);
     expect(defaultPhrase).toMatch(/all time/i);
   });
+
+  it('keeps empty Command Bar when matchCommandBar (Zenith All FYs)', () => {
+    const { dateFilter, defaulted, defaultPhrase } = resolveAskDateFilter(
+      'Who should I call today?',
+      { selectedFYs: [], selectedQuarters: [], selectedMonths: [] },
+      NOW,
+      'current_fy',
+      { matchCommandBar: true },
+    );
+    expect(defaulted).toBe(false);
+    expect(defaultPhrase).toBeUndefined();
+    expect(dateFilter.selectedFYs).toEqual([]);
+    expect(dateFilter.selectedQuarters).toEqual([]);
+    expect(dateFilter.selectedMonths).toEqual([]);
+  });
 });

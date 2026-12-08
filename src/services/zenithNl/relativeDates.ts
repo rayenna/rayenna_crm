@@ -363,16 +363,26 @@ export function dateFilterFromAskDefaultPeriod(
   };
 }
 
+export type ResolveAskDateFilterOpts = {
+  /**
+   * When true (Zenith page / dock on Zenith), empty Command Bar means Across all years —
+   * do not apply Ask prefs defaultPeriod.
+   */
+  matchCommandBar?: boolean;
+};
+
 /**
  * Merge question dates over command-bar dates when a relative phrase is present.
- * When the command bar is empty (Ask off Zenith) and the question has no period,
- * apply the user’s saved Ask default period (else current Indian FY).
+ * When the command bar is empty and Ask is off Zenith, apply the user’s saved Ask
+ * default period (else current Indian FY). On Zenith (`matchCommandBar`), empty bar
+ * stays empty so Ask matches Command Bar “All FYs”.
  */
 export function resolveAskDateFilter(
   question: string,
   commandBar: ZenithNlDateFilter,
   now: Date = new Date(),
   preferredDefaultPeriod?: AskDefaultPeriod | null,
+  opts?: ResolveAskDateFilterOpts,
 ): {
   dateFilter: ZenithNlDateFilter;
   relative: ZenithRelativeDateParse | null;
@@ -393,6 +403,9 @@ export function resolveAskDateFilter(
     };
   }
   if (!commandBarHasDates(commandBar)) {
+    if (opts?.matchCommandBar) {
+      return { dateFilter: commandBar, relative: null, defaulted: false };
+    }
     const fromPref = dateFilterFromAskDefaultPeriod(preferredDefaultPeriod ?? 'current_fy', now);
     return {
       dateFilter: fromPref.dateFilter,

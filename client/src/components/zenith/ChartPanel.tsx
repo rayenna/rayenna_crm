@@ -20,7 +20,7 @@ export default function ChartPanel({
 }) {
   return (
     <div
-      className={`rounded-xl border border-[color:var(--border-card)] bg-[color:var(--bg-card)] p-3 shadow-[var(--shadow-card)] ring-1 ring-[color:var(--border-default)] sm:p-4 min-h-0 flex flex-col ${className}`}
+      className={`zenith-chart-panel rounded-xl border border-[color:var(--border-card)] bg-[color:var(--bg-card)] p-3 shadow-[var(--shadow-card)] ring-1 ring-[color:var(--border-default)] sm:p-4 min-h-0 flex flex-col max-lg:overflow-visible ${className}`}
     >
       <div className="mb-2 sm:mb-2.5 shrink-0 flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -28,7 +28,9 @@ export default function ChartPanel({
             {title}
           </h3>
           {subtitle ? (
-            <p className="text-[11px] text-[color:var(--text-muted)] mt-0.5 leading-snug">{subtitle}</p>
+            <p className="text-[12px] text-[color:var(--text-muted)] mt-0.5 leading-snug min-[744px]:text-[11px]">
+              {subtitle}
+            </p>
           ) : null}
         </div>
         {showExploreHint ? <ZenithExploreHint /> : null}

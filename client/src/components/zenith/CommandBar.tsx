@@ -90,13 +90,13 @@ export default function CommandBar({
   const showDesktopCenter = Boolean(desktopCenterSlot) || !deferDesktopFilters
 
   const briefingAndLive = (
-    <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2.5 text-[10px] sm:text-[11px] font-sans text-[color:var(--text-muted)]">
+    <div className="flex min-w-0 max-w-full flex-wrap items-center justify-end gap-1.5 sm:gap-2.5 text-[12px] sm:text-[11px] font-sans text-[color:var(--text-muted)]">
       {onShowBriefing ? (
         <button
           type="button"
           onClick={onShowBriefing}
           title="Open Daily Briefing"
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--accent-gold-border)] bg-[color:var(--accent-gold-muted)] px-2 py-1 sm:px-3 sm:py-1.5 text-[10px] sm:text-xs font-semibold text-[color:var(--accent-gold)] cursor-pointer transition-all duration-200 touch-manipulation hover:opacity-95"
+          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[color:var(--accent-gold-border)] bg-[color:var(--accent-gold-muted)] px-2 py-1 sm:px-3 sm:py-1.5 text-[12px] sm:text-xs font-semibold text-[color:var(--accent-gold)] cursor-pointer transition-all duration-200 touch-manipulation hover:opacity-95"
         >
           ✦ Briefing
         </button>
@@ -146,7 +146,7 @@ export default function CommandBar({
             <h1 className="text-lg sm:text-xl font-bold tracking-tight truncate font-sans leading-tight text-[color:var(--text-primary)]">
               Zenith
             </h1>
-            <p className="mt-0 text-[10px] sm:text-xs font-sans font-medium tracking-wide uppercase leading-tight text-[color:var(--text-muted)]">
+            <p className="mt-0 text-[12px] sm:text-xs font-sans font-medium tracking-wide uppercase leading-tight text-[color:var(--text-muted)]">
               Command Center
             </p>
           </div>
@@ -176,11 +176,11 @@ export default function CommandBar({
               onResetAll={onResetFilters}
             />
             {hasAnyFilter ? (
-              <p className="mt-1.5 text-center text-[10px] leading-snug text-[color:var(--text-muted)]">
+              <p className="mt-1.5 text-center text-[12px] leading-snug text-[color:var(--text-muted)]">
                 {filterSummary ?? 'Date filters active — KPIs and charts update below'}
               </p>
             ) : filterSummary ? (
-              <p className="zenith-command-filter-summary mt-1.5 text-center text-[10px] leading-snug text-[color:var(--text-muted)]">
+              <p className="zenith-command-filter-summary mt-1.5 text-center text-[12px] leading-snug text-[color:var(--text-muted)]">
                 {filterSummary}
               </p>
             ) : null}

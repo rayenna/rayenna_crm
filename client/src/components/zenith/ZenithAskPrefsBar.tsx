@@ -83,8 +83,9 @@ export default function ZenithAskPrefsBar({
             </select>
           </label>
           <p className="zenith-ask-prefs__hint">
-            Used when Zenith filters are empty and the question has no dates. Synced across devices.
-            Star chips below to pin favorites.
+            Used when Ask runs outside Zenith (or the dock is open off Zenith). On Zenith, Ask follows
+            the Command Bar FY / Qtr / Mo — including Across all years. Synced across devices. Star
+            chips below to pin favorites.
           </p>
           {preferences.favoriteQuestions.length > 0 ? (
             <ul className="zenith-ask-prefs__favorites">

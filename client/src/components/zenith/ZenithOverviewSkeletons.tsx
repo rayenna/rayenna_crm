@@ -15,8 +15,14 @@ export function ZenithKpiSkeletonGrid({ count = 6 }: { count?: number }) {
   const tile = (i: number) => (
     <div
       key={i}
-      className="zenith-skeleton zenith-skeleton-kpi min-h-[7.5rem] rounded-xl min-w-0 sm:min-h-[8rem]"
-    />
+      className="zenith-skeleton zenith-skeleton-kpi relative flex min-h-[7.5rem] w-full min-w-0 flex-col overflow-hidden rounded-xl border border-[color:var(--border-card)] p-3 ring-1 ring-[color:var(--border-default)] sm:min-h-[8rem] sm:p-3.5"
+      aria-hidden
+    >
+      <div className="mb-1.5 h-8 w-8 shrink-0 rounded-lg bg-[color:color-mix(in_srgb,var(--bg-badge)_55%,transparent)]" />
+      <div className="h-5 w-[4.5rem] shrink-0 rounded-md bg-[color:color-mix(in_srgb,var(--bg-badge)_70%,transparent)] sm:h-6" />
+      <div className="mt-1.5 h-3 w-24 max-w-full shrink-0 rounded-md bg-[color:color-mix(in_srgb,var(--bg-badge)_50%,transparent)]" />
+      <div className="mt-auto h-8 w-full shrink-0 rounded-md bg-[color:color-mix(in_srgb,var(--bg-badge)_40%,transparent)] sm:h-9" />
+    </div>
   )
 
   return (

@@ -33,6 +33,7 @@ import {
   ZENITH_DRAWER_PANEL_CLASS,
 } from './zenithDrawerMotion'
 import ZenithDrawerPortal from './ZenithDrawerPortal'
+import ZenithDrawerProgressive from './ZenithDrawerProgressive'
 
 const STATUS_ORDER: ProjectStatus[] = [
   ProjectStatus.LEAD,
@@ -553,246 +554,264 @@ export default function QuickActionDrawer({
                   </div>
                 ) : null}
 
-                {canAdvance ? (
-                  <div>
-                    <div className="text-[11px] uppercase tracking-[0.08em] text-[color:var(--text-muted)] mb-2">
-                      Advance stage
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={zenithDrawerStagePillClass(stageLabel)}>
-                        {stageLabel}
-                      </span>
-                      <span className="text-[color:var(--text-muted)]">→</span>
-                      <span
-                        className="inline-block rounded-[20px] px-3 py-1 text-[12px]"
-                        style={{
-                          background: 'var(--accent-gold-muted)',
-                          border: '1px solid var(--accent-gold-border)',
-                          color: 'var(--accent-gold)',
-                        }}
-                      >
-                        {nextLabel}
-                      </span>
-                    </div>
-                    {canEditProjectInDrawer ? (
-                      <button
-                        type="button"
-                        disabled={saving || !project}
-                        onClick={async () => {
-                          if (!project || !nextStatus) return
-                          setSaving(true)
-                          setError(null)
-                          try {
-                            const prevStatus = project.projectStatus
-                            const r = await putProjectWithOfflineQueue(
-                              project.id,
-                              { projectStatus: nextStatus },
-                              'STAGE_CHANGE',
-                            )
-                            applyProjectPatch(project.id, { projectStatus: nextStatus })
-                            fireVictoryToast({ ...project, projectStatus: nextStatus }, prevStatus)
-                            if (r === 'queued') runQueuedToast()
-                            else runToast(`✓ Moved to ${STATUS_LABELS[nextStatus]}`)
-                          } catch (e: unknown) {
-                            setError(getFriendlyApiErrorMessage(e))
-                          } finally {
-                            setSaving(false)
-                          }
-                        }}
-                        className="mt-3 w-full rounded-xl bg-[color:var(--accent-gold)] text-[color:var(--text-inverse)] text-[14px] font-semibold py-3 transition-all disabled:opacity-60"
-                      >
-                        {saving ? `Moving…` : `Move to ${nextLabel}`}
-                      </button>
-                    ) : null}
-                    <div className="my-5 h-px bg-[color:var(--border-default)]" />
-                  </div>
-                ) : null}
-
-                {effectiveProjectId ? (
-                  <div className="mb-5">
-                    <ZenithDrawerRemarksPanel
-                      projectId={effectiveProjectId}
-                      enabled={isOpen && !!effectiveProjectId}
-                    />
-                  </div>
-                ) : null}
-
-                {canEditProjectInDrawer ? (
-                  <div>
-                    <div className="text-[11px] uppercase tracking-[0.08em] text-[color:var(--text-muted)] mb-2">
-                      Log activity
-                    </div>
-                    <textarea
-                      id="quick-action-note-textarea"
-                      value={noteText}
-                      onChange={(e) => setNoteText(e.target.value.slice(0, 500))}
-                      rows={3}
-                      placeholder="What happened with this deal? Call made, site visited, proposal sent..."
-                      className="w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[14px] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-gold-muted)] focus:border-[color:var(--accent-gold)]"
-                      style={{ resize: 'vertical', minHeight: 80 }}
-                    />
-                    <div className="mt-1 text-right text-[11px] text-[color:var(--text-muted)]">
-                      {noteText.length}/500 characters
-                    </div>
-                    <button
-                      type="button"
-                      disabled={saving || !project || !noteText.trim()}
-                      onClick={async () => {
-                        if (!project) return
-                        const text = noteText.trim()
-                        if (!text) return
-                        setSaving(true)
-                        setError(null)
-                        try {
-                          const r = await safePostProjectRemark(project.id, text)
-                          setNoteText('')
-                          if (r.queued) {
-                            runQueuedToast()
-                          } else {
-                            scheduleZenithAfterProjectSave(queryClient, project.id)
-                            runToast('✓ Activity logged')
-                          }
-                        } catch (e: unknown) {
-                          setError(getFriendlyApiErrorMessage(e))
-                        } finally {
-                          setSaving(false)
-                        }
-                      }}
-                      className="mt-2 w-full rounded-xl border border-[color:var(--border-strong)] bg-transparent px-4 py-2.5 text-[14px] text-[color:var(--text-primary)] hover:border-[color:var(--accent-gold-border)] hover:text-[color:var(--accent-gold)] hover:bg-[color:var(--accent-gold-muted)] transition-colors disabled:opacity-60"
-                    >
-                      {saving ? 'Saving…' : 'Log activity'}
-                    </button>
-                    <div className="my-5 h-px bg-[color:var(--border-default)]" />
-                  </div>
-                ) : null}
-
-                <div>
-                  <div className="text-[11px] uppercase tracking-[0.08em] text-[color:var(--text-muted)] mb-2">
-                    Deal value
-                  </div>
-                  <div
-                    className="text-[22px] font-bold text-[color:var(--accent-gold)]"
-                    style={{ fontFamily: "'Syne', sans-serif" }}
-                  >
-                    {formatINR(project?.projectCost ?? null)}
-                  </div>
-                  {canEditProjectInDrawer ? (
-                    <>
-                      <input
-                        type="number"
-                        value={valueInput}
-                        onChange={(e) => setValueInput(e.target.value)}
-                        placeholder="Enter amount in ₹"
-                        className="mt-2 w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[15px] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-gold-muted)] focus:border-[color:var(--accent-gold)]"
-                      />
-                      {valuePreview ? (
-                        <div className="mt-1 text-[12px] text-[color:var(--text-muted)]">{valuePreview}</div>
-                      ) : null}
-                      <button
-                        type="button"
-                        disabled={saving || !project}
-                        onClick={async () => {
-                          if (!project) return
-                          const n = Number(valueInput)
-                          setSaving(true)
-                          setError(null)
-                          try {
-                            const cost = Number.isFinite(n) ? n : 0
-                            const r = await putProjectWithOfflineQueue(
-                              project.id,
-                              { projectCost: cost },
-                              'UPDATE_VALUE',
-                            )
-                            applyProjectPatch(project.id, { projectCost: cost })
-                            if (r === 'queued') runQueuedToast()
-                            else runToast('✓ Value updated')
-                          } catch (e: unknown) {
-                            setError(getFriendlyApiErrorMessage(e))
-                          } finally {
-                            setSaving(false)
-                          }
-                        }}
-                        className="mt-2 w-full rounded-xl border border-[color:var(--border-strong)] bg-transparent px-4 py-2.5 text-[14px] text-[color:var(--text-primary)] hover:border-[color:var(--accent-gold-border)] hover:text-[color:var(--accent-gold)] hover:bg-[color:var(--accent-gold-muted)] transition-colors disabled:opacity-60"
-                      >
-                        {saving ? 'Saving…' : 'Update value'}
-                      </button>
-                    </>
-                  ) : null}
-                  <div className="my-5 h-px bg-[color:var(--border-default)]" />
-                </div>
-
-                <div>
-                  <div className="text-[11px] uppercase tracking-[0.08em] text-[color:var(--text-muted)] mb-2">
-                    System capacity
-                  </div>
-                  <div
-                    className="text-[22px] font-bold text-[color:var(--text-primary)]"
-                    style={{ fontFamily: "'Syne', sans-serif" }}
-                  >
-                    {formatZenithSystemCapacityKw(project?.systemCapacity, 'notSet')}
-                  </div>
-                  <div className="my-5 h-px bg-[color:var(--border-default)]" />
-                </div>
-
-                {project ? (
-                  <div className="mb-5">
-                    <ZenithDrawerPaymentSummary project={project} />
-                  </div>
-                ) : null}
-
-                <div>
-                  <div className="text-[11px] uppercase tracking-[0.08em] text-[color:var(--text-muted)] mb-2">
-                    Confirmation date
-                  </div>
-                  <div className="text-[13px] text-[color:var(--text-secondary)]">
-                    {project?.confirmationDate
-                      ? new Date(project.confirmationDate).toLocaleDateString('en-IN', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        })
-                      : 'No date set'}
-                  </div>
-                  {canEditProjectInDrawer ? (
-                    <>
-                      <input
-                        type="date"
-                        value={dateInput}
-                        onChange={(e) => setDateInput(e.target.value)}
-                        className="zenith-quick-drawer-date mt-2 w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[14px] text-[color:var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-gold-muted)] focus:border-[color:var(--accent-gold)]"
-                      />
-                      <button
-                        type="button"
-                        disabled={saving || !project}
-                        onClick={async () => {
-                          if (!project) return
-                          setSaving(true)
-                          setError(null)
-                          try {
-                            const iso = dateInput ? new Date(dateInput).toISOString() : null
-                            const r = await putProjectWithOfflineQueue(
-                              project.id,
-                              { confirmationDate: iso },
-                              'UPDATE_DATE',
-                            )
-                            applyProjectPatch(project.id, {
-                              confirmationDate: iso === null ? undefined : iso,
-                            })
-                            if (r === 'queued') runQueuedToast()
-                            else runToast('✓ Date updated')
-                          } catch (e: unknown) {
-                            setError(getFriendlyApiErrorMessage(e))
-                          } finally {
-                            setSaving(false)
-                          }
-                        }}
-                        className="mt-2 w-full rounded-xl border border-[color:var(--border-strong)] bg-transparent px-4 py-2.5 text-[14px] text-[color:var(--text-primary)] hover:border-[color:var(--accent-gold-border)] hover:text-[color:var(--accent-gold)] hover:bg-[color:var(--accent-gold-muted)] transition-colors disabled:opacity-60"
-                      >
-                        {saving ? 'Saving…' : 'Update date'}
-                      </button>
-                    </>
-                  ) : null}
-                </div>
+                <ZenithDrawerProgressive
+                  sections={[
+                    {
+                      id: 'summary',
+                      title: 'Summary',
+                      defaultOpen: !(canAdvance || autoFocusSection === 'note'),
+                      children: (
+                        <>
+                          <div>
+                            <div className="zenith-drawer-section-label">Deal value</div>
+                            <div
+                              className="text-[22px] font-bold text-[color:var(--accent-gold)]"
+                              style={{ fontFamily: "'Syne', sans-serif" }}
+                            >
+                              {formatINR(project?.projectCost ?? null)}
+                            </div>
+                            {canEditProjectInDrawer ? (
+                              <>
+                                <input
+                                  type="number"
+                                  value={valueInput}
+                                  onChange={(e) => setValueInput(e.target.value)}
+                                  placeholder="Enter amount in ₹"
+                                  className="mt-2 w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[15px] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-gold-muted)] focus:border-[color:var(--accent-gold)]"
+                                />
+                                {valuePreview ? (
+                                  <div className="mt-1 text-[12px] text-[color:var(--text-muted)]">
+                                    {valuePreview}
+                                  </div>
+                                ) : null}
+                                <button
+                                  type="button"
+                                  disabled={saving || !project}
+                                  onClick={async () => {
+                                    if (!project) return
+                                    const n = Number(valueInput)
+                                    setSaving(true)
+                                    setError(null)
+                                    try {
+                                      const cost = Number.isFinite(n) ? n : 0
+                                      const r = await putProjectWithOfflineQueue(
+                                        project.id,
+                                        { projectCost: cost },
+                                        'UPDATE_VALUE',
+                                      )
+                                      applyProjectPatch(project.id, { projectCost: cost })
+                                      if (r === 'queued') runQueuedToast()
+                                      else runToast('✓ Value updated')
+                                    } catch (e: unknown) {
+                                      setError(getFriendlyApiErrorMessage(e))
+                                    } finally {
+                                      setSaving(false)
+                                    }
+                                  }}
+                                  className="mt-2 w-full rounded-xl border border-[color:var(--border-strong)] bg-transparent px-4 py-2.5 text-[14px] text-[color:var(--text-primary)] hover:border-[color:var(--accent-gold-border)] hover:text-[color:var(--accent-gold)] hover:bg-[color:var(--accent-gold-muted)] transition-colors disabled:opacity-60"
+                                >
+                                  {saving ? 'Saving…' : 'Update value'}
+                                </button>
+                              </>
+                            ) : null}
+                            <div className="my-4 h-px bg-[color:var(--border-default)]" />
+                          </div>
+                          <div>
+                            <div className="zenith-drawer-section-label">System capacity</div>
+                            <div
+                              className="text-[22px] font-bold text-[color:var(--text-primary)]"
+                              style={{ fontFamily: "'Syne', sans-serif" }}
+                            >
+                              {formatZenithSystemCapacityKw(project?.systemCapacity, 'notSet')}
+                            </div>
+                            <div className="my-4 h-px bg-[color:var(--border-default)]" />
+                          </div>
+                          {project ? (
+                            <div className="mb-4">
+                              <ZenithDrawerPaymentSummary project={project} />
+                            </div>
+                          ) : null}
+                          <div>
+                            <div className="zenith-drawer-section-label">Confirmation date</div>
+                            <div className="text-[13px] text-[color:var(--text-secondary)]">
+                              {project?.confirmationDate
+                                ? new Date(project.confirmationDate).toLocaleDateString('en-IN', {
+                                    day: '2-digit',
+                                    month: 'short',
+                                    year: 'numeric',
+                                  })
+                                : 'No date set'}
+                            </div>
+                            {canEditProjectInDrawer ? (
+                              <>
+                                <input
+                                  type="date"
+                                  value={dateInput}
+                                  onChange={(e) => setDateInput(e.target.value)}
+                                  className="zenith-quick-drawer-date mt-2 w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[14px] text-[color:var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-gold-muted)] focus:border-[color:var(--accent-gold)]"
+                                />
+                                <button
+                                  type="button"
+                                  disabled={saving || !project}
+                                  onClick={async () => {
+                                    if (!project) return
+                                    setSaving(true)
+                                    setError(null)
+                                    try {
+                                      const iso = dateInput ? new Date(dateInput).toISOString() : null
+                                      const r = await putProjectWithOfflineQueue(
+                                        project.id,
+                                        { confirmationDate: iso },
+                                        'UPDATE_DATE',
+                                      )
+                                      applyProjectPatch(project.id, {
+                                        confirmationDate: iso === null ? undefined : iso,
+                                      })
+                                      if (r === 'queued') runQueuedToast()
+                                      else runToast('✓ Date updated')
+                                    } catch (e: unknown) {
+                                      setError(getFriendlyApiErrorMessage(e))
+                                    } finally {
+                                      setSaving(false)
+                                    }
+                                  }}
+                                  className="mt-2 w-full rounded-xl border border-[color:var(--border-strong)] bg-transparent px-4 py-2.5 text-[14px] text-[color:var(--text-primary)] hover:border-[color:var(--accent-gold-border)] hover:text-[color:var(--accent-gold)] hover:bg-[color:var(--accent-gold-muted)] transition-colors disabled:opacity-60"
+                                >
+                                  {saving ? 'Saving…' : 'Update date'}
+                                </button>
+                              </>
+                            ) : null}
+                          </div>
+                        </>
+                      ),
+                    },
+                    {
+                      id: 'act',
+                      title: 'Act',
+                      defaultOpen: Boolean(canAdvance || autoFocusSection === 'note'),
+                      children: (
+                        <>
+                          {canAdvance ? (
+                            <div className="mb-4">
+                              <div className="zenith-drawer-section-label">Advance stage</div>
+                              <div className="flex items-center gap-2">
+                                <span className={zenithDrawerStagePillClass(stageLabel)}>
+                                  {stageLabel}
+                                </span>
+                                <span className="text-[color:var(--text-muted)]">→</span>
+                                <span
+                                  className="inline-block rounded-[20px] px-3 py-1 text-[12px]"
+                                  style={{
+                                    background: 'var(--accent-gold-muted)',
+                                    border: '1px solid var(--accent-gold-border)',
+                                    color: 'var(--accent-gold)',
+                                  }}
+                                >
+                                  {nextLabel}
+                                </span>
+                              </div>
+                              {canEditProjectInDrawer ? (
+                                <button
+                                  type="button"
+                                  disabled={saving || !project}
+                                  onClick={async () => {
+                                    if (!project || !nextStatus) return
+                                    setSaving(true)
+                                    setError(null)
+                                    try {
+                                      const prevStatus = project.projectStatus
+                                      const r = await putProjectWithOfflineQueue(
+                                        project.id,
+                                        { projectStatus: nextStatus },
+                                        'STAGE_CHANGE',
+                                      )
+                                      applyProjectPatch(project.id, { projectStatus: nextStatus })
+                                      fireVictoryToast(
+                                        { ...project, projectStatus: nextStatus },
+                                        prevStatus,
+                                      )
+                                      if (r === 'queued') runQueuedToast()
+                                      else runToast(`✓ Moved to ${STATUS_LABELS[nextStatus]}`)
+                                    } catch (e: unknown) {
+                                      setError(getFriendlyApiErrorMessage(e))
+                                    } finally {
+                                      setSaving(false)
+                                    }
+                                  }}
+                                  className="mt-3 w-full rounded-xl bg-[color:var(--accent-gold)] text-[color:var(--text-inverse)] text-[14px] font-semibold py-3 transition-all disabled:opacity-60"
+                                >
+                                  {saving ? `Moving…` : `Move to ${nextLabel}`}
+                                </button>
+                              ) : null}
+                            </div>
+                          ) : null}
+                          {canEditProjectInDrawer ? (
+                            <div>
+                              <div className="zenith-drawer-section-label">Log activity</div>
+                              <textarea
+                                id="quick-action-note-textarea"
+                                value={noteText}
+                                onChange={(e) => setNoteText(e.target.value.slice(0, 500))}
+                                rows={3}
+                                placeholder="What happened with this deal? Call made, site visited, proposal sent..."
+                                className="w-full rounded-xl bg-[color:var(--bg-input)] border border-[color:var(--border-input)] px-3 py-3 text-[14px] text-[color:var(--text-primary)] placeholder:text-[color:var(--text-placeholder)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent-gold-muted)] focus:border-[color:var(--accent-gold)]"
+                                style={{ resize: 'vertical', minHeight: 80 }}
+                              />
+                              <div className="mt-1 text-right text-[12px] text-[color:var(--text-muted)]">
+                                {noteText.length}/500 characters
+                              </div>
+                              <button
+                                type="button"
+                                disabled={saving || !project || !noteText.trim()}
+                                onClick={async () => {
+                                  if (!project) return
+                                  const text = noteText.trim()
+                                  if (!text) return
+                                  setSaving(true)
+                                  setError(null)
+                                  try {
+                                    const r = await safePostProjectRemark(project.id, text)
+                                    setNoteText('')
+                                    if (r.queued) {
+                                      runQueuedToast()
+                                    } else {
+                                      scheduleZenithAfterProjectSave(queryClient, project.id)
+                                      runToast('✓ Activity logged')
+                                    }
+                                  } catch (e: unknown) {
+                                    setError(getFriendlyApiErrorMessage(e))
+                                  } finally {
+                                    setSaving(false)
+                                  }
+                                }}
+                                className="mt-2 w-full rounded-xl border border-[color:var(--border-strong)] bg-transparent px-4 py-2.5 text-[14px] text-[color:var(--text-primary)] hover:border-[color:var(--accent-gold-border)] hover:text-[color:var(--accent-gold)] hover:bg-[color:var(--accent-gold-muted)] transition-colors disabled:opacity-60"
+                              >
+                                {saving ? 'Saving…' : 'Log activity'}
+                              </button>
+                            </div>
+                          ) : (
+                            <p className="text-[13px] text-[color:var(--text-muted)]">
+                              No actions available for your role on this deal.
+                            </p>
+                          )}
+                        </>
+                      ),
+                    },
+                    {
+                      id: 'history',
+                      title: 'History',
+                      defaultOpen: autoFocusSection === 'note',
+                      children: effectiveProjectId ? (
+                        <ZenithDrawerRemarksPanel
+                          projectId={effectiveProjectId}
+                          enabled={isOpen && !!effectiveProjectId}
+                        />
+                      ) : (
+                        <p className="text-[13px] text-[color:var(--text-muted)]">No history yet.</p>
+                      ),
+                    },
+                  ]}
+                />
               </motion.div>
             ) : null}
           </AnimatePresence>

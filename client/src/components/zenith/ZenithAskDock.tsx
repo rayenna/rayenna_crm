@@ -12,7 +12,6 @@ const ZenithAskPanel = lazy(() => import('./ZenithAskPanel'))
 import { zenithAskExampleChips } from '../../constants/zenithAskExamples'
 import { useZenithAskPreferences } from '../../hooks/useZenithAskPreferences'
 import ZenithAskPrefsBar from './ZenithAskPrefsBar'
-import AskChipWithFav from './AskChipWithFav'
 import {
   mergeFavoriteAskChips,
   type ZenithAskPreferences,
@@ -28,7 +27,10 @@ import { trackZenithAskEvent } from '../../utils/zenithAskAnalytics'
 import { zenithAskMappedLabel } from '../../utils/zenithAskMappedLabel'
 import { handleZenithAskAction } from '../../utils/zenithAskActionHref'
 import { ZENITH_ASK_OPEN_EVENT, type ZenithAskOpenDetail } from '../../utils/zenithAskOpen'
-import { getZenithAskDateFilters } from '../../utils/zenithAskDateFilters'
+import {
+  getZenithAskDateFilters,
+  requestZenithAskFilterReset,
+} from '../../utils/zenithAskDateFilters'
 import { formatZenithFilterSummary } from '../../utils/zenithFilterSummary'
 import {
   clampAskDockFrame,
@@ -37,6 +39,12 @@ import {
   writeAskDockFrame,
   type ZenithAskDockFrame,
 } from '../../utils/zenithAskDockFrame'
+import { useZenithLayoutMode } from '../../hooks/useZenithNarrowLayout'
+import ZenithAskStarter, {
+  buildZenithAskStarterList,
+  markZenithAskSuccess,
+} from './ZenithAskStarter'
+import { useOfflineSync } from '../../hooks/useOfflineSync'
 
 function isAskDockInteractiveTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false
@@ -62,8 +70,6 @@ function isAskDockInteractiveTarget(target: EventTarget | null): boolean {
     ),
   )
 }
-import { useZenithNarrowLayout } from '../../hooks/useZenithNarrowLayout'
-import { useOfflineSync } from '../../hooks/useOfflineSync'
 import type {
   ZenithAskHistoryItem,
   ZenithNlPriorContext,
@@ -83,7 +89,7 @@ export default function ZenithAskDock() {
   const { user } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
-  const narrow = useZenithNarrowLayout()
+  const { phone: phoneChrome } = useZenithLayoutMode()
   const { isOnline } = useOfflineSync()
   const onZenith = location.pathname.startsWith('/zenith')
   const allowed = Boolean(user?.role && ASK_ROLES.includes(user.role))
@@ -214,12 +220,15 @@ export default function ZenithAskDock() {
           fy: dates.fy,
           quarter: dates.quarter,
           month: dates.month,
+          /** On Zenith, empty filters follow Command Bar (All FYs), not Ask prefs default. */
+          matchCommandBar: onZenith,
           prior: askPriorRef.current,
         })
         const quota = (res.data as ZenithNlQueryResult & { quota?: { remaining?: number } }).quota
         if (typeof quota?.remaining === 'number') setRemainingAsks(quota.remaining)
         setAskResult(res.data)
         if (res.data.ok && res.data.kind === 'action') {
+          markZenithAskSuccess()
           trackZenithAskEvent('ask_action', {
             role: user?.role,
             action: res.data.action,
@@ -229,6 +238,7 @@ export default function ZenithAskDock() {
           })
           await handleZenithAskAction(res.data, navigate)
         } else if (res.data.ok && res.data.kind === 'metric') {
+          markZenithAskSuccess()
           pushAskHistory(res.data)
           trackZenithAskEvent('ask_success', {
             role: user?.role,
@@ -247,12 +257,12 @@ export default function ZenithAskDock() {
         setAskLoading(false)
       }
     },
-    [allowed, isOnline, user?.role, navigate, pushAskHistory],
+    [allowed, isOnline, user?.role, navigate, pushAskHistory, onZenith],
   )
 
   useEffect(() => {
     const onOpen = (ev: Event) => {
-      if (onZenith && narrow) return
+      if (onZenith && phoneChrome) return
       const detail = (ev as CustomEvent<ZenithAskOpenDetail>).detail || {}
       setOpen(true)
       if (detail.focus) setWantFocus(true)
@@ -263,7 +273,7 @@ export default function ZenithAskDock() {
     }
     window.addEventListener(ZENITH_ASK_OPEN_EVENT, onOpen)
     return () => window.removeEventListener(ZENITH_ASK_OPEN_EVENT, onOpen)
-  }, [onZenith, narrow])
+  }, [onZenith, phoneChrome])
 
   useEffect(() => {
     if (!open || !pendingRun.current) return
@@ -472,7 +482,7 @@ export default function ZenithAskDock() {
     commitFrame(null)
   }
 
-  if (!allowed || !open || (onZenith && narrow)) return null
+  if (!allowed || !open || (onZenith && phoneChrome)) return null
 
   const chips = mergeFavoriteAskChips(
     askPrefs.preferences.favoriteQuestions,
@@ -480,6 +490,12 @@ export default function ZenithAskDock() {
     8,
   )
   const playbookChips = askPrefs.playbooks
+  const starterQuestions = buildZenithAskStarterList(
+    askPrefs.preferences.favoriteQuestions,
+    chips,
+    4,
+  )
+  const browseQuestions = chips.filter((q) => !starterQuestions.includes(q))
   const mapped = askLoading ? zenithAskMappedLabel(askValue) : null
   const dates = getZenithAskDateFilters()
   const filterSummary = formatZenithFilterSummary(dates.fy, dates.quarter, dates.month)
@@ -568,36 +584,20 @@ export default function ZenithAskDock() {
                   dense
                 />
               ) : null}
-              {playbookChips.length > 0 ? (
-                <div className="zenith-ask-playbooks">
-                  <span className="zenith-ask-playbooks__label">Playbooks</span>
-                  <div className="zenith-ask-examples zenith-ask-examples--panel">
-                    {playbookChips.map((q) => (
-                      <AskChipWithFav
-                        key={q}
-                        question={q}
-                        disabled={!isOnline}
-                        preferences={askPrefs.preferences}
-                        onFavoritesChange={(next) => void saveAskFavorites(next)}
-                        onAsk={() => void runAsk(q, 'chip')}
-                      />
-                    ))}
-                  </div>
-                </div>
-              ) : null}
-              <span className="zenith-ask-examples__label">Try asking</span>
-              <div className="zenith-ask-examples zenith-ask-examples--panel">
-                {chips.map((q) => (
-                  <AskChipWithFav
-                    key={q}
-                    question={q}
-                    disabled={!isOnline}
-                    preferences={askPrefs.preferences}
-                    onFavoritesChange={(next) => void saveAskFavorites(next)}
-                    onAsk={() => void runAsk(q, 'chip')}
-                  />
-                ))}
-              </div>
+              <ZenithAskStarter
+                dense
+                starterQuestions={starterQuestions}
+                browseQuestions={browseQuestions}
+                playbookQuestions={playbookChips}
+                preferences={askPrefs.preferences}
+                onFavoritesChange={(next) => void saveAskFavorites(next)}
+                disabled={!isOnline}
+                filterSummary={filterSummary}
+                onAsk={(q) => {
+                  trackZenithAskEvent('ask_chip_click', { role: user?.role, source: 'chip' })
+                  void runAsk(q, 'chip')
+                }}
+              />
             </div>
           ) : null}
           <Suspense fallback={null}>
@@ -614,6 +614,7 @@ export default function ZenithAskDock() {
                 setAskError(null)
               }}
               onNavigateAway={close}
+              onResetFilters={requestZenithAskFilterReset}
               onAskSuggestion={(q, source) => void runAsk(q, source === 'catalog' ? 'catalog' : 'follow_up')}
               onReplayHistory={(item) => void runAsk(item.question, 'history')}
             />

@@ -92,7 +92,7 @@ export default function KPICard({
           </span>
         ) : null}
       </p>
-      <p className="mt-1 line-clamp-2 shrink-0 text-[10px] font-semibold uppercase leading-tight tracking-wider text-[color:var(--text-secondary)]">
+      <p className="zenith-kpi-label mt-1 line-clamp-2 shrink-0 text-[12px] font-semibold uppercase leading-tight tracking-wider text-[color:var(--text-secondary)] min-[744px]:text-[10px]">
         {item.label}
       </p>
       {to || onClick ? (

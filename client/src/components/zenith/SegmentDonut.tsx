@@ -149,27 +149,30 @@ export default function SegmentDonut({
                       />
                     ))}
                   </Pie>
-                  <Tooltip
-                    content={({ active, payload }) => {
-                      if (!active || !payload?.length) return null
-                      const p = payload[0]
-                      const v = Number(p.value)
-                      const pct = (p.payload as { pct?: string } | undefined)?.pct
-                      return (
-                        <div style={ZENITH_CHART_CUSTOM_TOOLTIP_SHELL}>
-                          <div style={{ color: 'var(--chart-tooltip-fg)', fontSize: 13, fontWeight: 500 }}>
-                            {p.name}: ₹{v.toLocaleString('en-IN')}
-                            {pct ? ` (${pct}%)` : ''}
-                          </div>
-                          {onSegmentClick ? (
-                            <div style={{ color: 'var(--accent-gold)', fontSize: 11, marginTop: 4 }}>
-                              Click to view projects →
+                  {/* Touch: static list legend below — skip hover Tooltip (P1). */}
+                  {!narrow ? (
+                    <Tooltip
+                      content={({ active, payload }) => {
+                        if (!active || !payload?.length) return null
+                        const p = payload[0]
+                        const v = Number(p.value)
+                        const pct = (p.payload as { pct?: string } | undefined)?.pct
+                        return (
+                          <div style={ZENITH_CHART_CUSTOM_TOOLTIP_SHELL}>
+                            <div style={{ color: 'var(--chart-tooltip-fg)', fontSize: 13, fontWeight: 500 }}>
+                              {p.name}: ₹{v.toLocaleString('en-IN')}
+                              {pct ? ` (${pct}%)` : ''}
                             </div>
-                          ) : null}
-                        </div>
-                      )
-                    }}
-                  />
+                            {onSegmentClick ? (
+                              <div style={{ color: 'var(--accent-gold)', fontSize: 11, marginTop: 4 }}>
+                                Click to view projects →
+                              </div>
+                            ) : null}
+                          </div>
+                        )
+                      }}
+                    />
+                  ) : null}
                   {!narrow ? (
                     <Legend
                       verticalAlign="bottom"

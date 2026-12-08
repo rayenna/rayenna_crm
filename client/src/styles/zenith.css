@@ -1,6 +1,5 @@
 /* Zenith — Dark Command Center (scoped via .zenith-root) */
-/* Plus Jakarta Sans: crisp SaaS headings & KPIs; DM Sans: UI body */
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Plus+Jakarta+Sans:ital,wght@0,500;0,600;0,700;0,800;1,500&family=Syne:wght@700&display=swap');
+/* Fonts: preloaded from client/index.html (no CSS @import — avoids FOUT stall on weak nets). */
 
 .zenith-root {
   --zenith-bg: var(--bg-page);
@@ -11,8 +10,8 @@
   --zenith-crimson: var(--accent-red);
   --zenith-text: var(--text-primary);
   --zenith-muted: var(--text-muted);
-  --zenith-font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --zenith-font-body: 'DM Sans', system-ui, sans-serif;
+  --zenith-font-display: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --zenith-font-body: 'DM Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   /* Native inputs: dark popups in dark theme; light in light theme (html color-scheme). */
   color-scheme: dark;
@@ -43,42 +42,14 @@
 
 [data-theme='light'] .zenith-root {
   color-scheme: light;
-  /* Command-center depth: warm pools + teal + subtle purple + silk beam + fine grid */
-  background-image:
-    radial-gradient(ellipse 130% 90% at 50% 118%, color-mix(in srgb, var(--accent-gold) 16%, transparent) 0%, transparent 58%),
-    radial-gradient(ellipse 92% 58% at 100% -8%, color-mix(in srgb, var(--accent-gold) 22%, transparent) 0%, transparent 52%),
-    radial-gradient(ellipse 88% 62% at -8% 102%, color-mix(in srgb, var(--accent-teal) 18%, transparent) 0%, transparent 54%),
-    radial-gradient(ellipse 70% 48% at 50% -12%, color-mix(in srgb, var(--accent-purple) 10%, transparent) 0%, transparent 46%),
-    radial-gradient(ellipse 120% 80% at 50% 50%, transparent 35%, color-mix(in srgb, var(--text-primary) 3.5%, transparent) 100%),
-    linear-gradient(
-      122deg,
-      transparent 0%,
-      transparent 40%,
-      color-mix(in srgb, #ffffff 72%, transparent) 49.2%,
-      color-mix(in srgb, var(--accent-teal) 8%, transparent) 50%,
-      transparent 51%,
-      transparent 100%
-    ),
-    linear-gradient(color-mix(in srgb, var(--text-primary) 2.1%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in srgb, var(--text-primary) 2.1%, transparent) 1px, transparent 1px);
-  background-size:
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    100% 100%,
-    40px 40px,
-    40px 40px;
-  background-position:
-    center,
-    center,
-    center,
-    center top,
-    center,
-    center,
-    center center,
-    center center;
+  /* Quiet command center — one warm pool (matches dark restraint; P0 visual calm). */
+  background-image: radial-gradient(
+    ellipse 75% 48% at 50% -16%,
+    color-mix(in srgb, var(--accent-gold) 14%, transparent),
+    transparent 58%
+  );
+  background-size: 100% 100%;
+  background-position: center top;
 }
 
 [data-theme='dark'] .zenith-root {
@@ -1200,6 +1171,12 @@ body.zenith-drawer-open .zenith-root .recharts-tooltip-wrapper {
 
   .zenith-root .zenith-hit-list-mobile-cards {
     touch-action: pan-y;
+    /* Clear fixed bottom nav so last-row Open → CTAs stay tappable (post-P2 polish). */
+    padding-bottom: calc(58px + env(safe-area-inset-bottom, 0px) + 20px);
+  }
+
+  .zenith-root.zenith-root--mobile-nav .zenith-hit-list-mobile-cards .group:last-child {
+    scroll-margin-bottom: calc(58px + env(safe-area-inset-bottom, 0px) + 24px);
   }
 
   .zenith-root .zenith-myday-plan-scroll {
@@ -1724,29 +1701,43 @@ body.zenith-drawer-open .zenith-root .recharts-tooltip-wrapper {
       var(--bg-card) 42%,
       color-mix(in srgb, var(--bg-surface) 70%, var(--bg-card)) 100%
     );
+  /* Idle: static gold edge — animate only while typing / listening / loading (P0). */
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--accent-gold) 18%, transparent),
-    0 10px 28px color-mix(in srgb, var(--accent-gold) 16%, transparent),
+    0 8px 20px color-mix(in srgb, var(--accent-gold) 10%, transparent),
     var(--shadow-card);
-  animation: zenith-ask-glow 3.6s ease-in-out infinite;
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.zenith-root .zenith-ask-composer__shell.is-active,
+.zenith-root .zenith-ask-composer__shell:focus-within {
+  border-color: color-mix(in srgb, var(--accent-gold) 62%, var(--border-default));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent-gold) 28%, transparent),
+    0 12px 28px color-mix(in srgb, var(--accent-gold) 18%, transparent),
+    var(--shadow-card);
+}
+
+.zenith-root .zenith-ask-composer__shell.is-active {
+  animation: zenith-ask-glow 2.4s ease-in-out infinite;
 }
 
 @keyframes zenith-ask-glow {
   0%,
   100% {
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--accent-gold) 18%, transparent),
-      0 10px 28px color-mix(in srgb, var(--accent-gold) 14%, transparent);
+      0 0 0 1px color-mix(in srgb, var(--accent-gold) 22%, transparent),
+      0 10px 24px color-mix(in srgb, var(--accent-gold) 14%, transparent);
   }
   50% {
     box-shadow:
-      0 0 0 1px color-mix(in srgb, var(--accent-gold) 36%, transparent),
-      0 14px 36px color-mix(in srgb, var(--accent-gold) 28%, transparent);
+      0 0 0 1px color-mix(in srgb, var(--accent-gold) 40%, transparent),
+      0 14px 32px color-mix(in srgb, var(--accent-gold) 24%, transparent);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .zenith-root .zenith-ask-composer__shell {
+  .zenith-root .zenith-ask-composer__shell.is-active {
     animation: none;
   }
 }
@@ -2645,6 +2636,175 @@ body.zenith-drawer-open .zenith-root .recharts-tooltip-wrapper {
   border: 1px solid color-mix(in srgb, var(--accent-gold) 18%, transparent);
   overflow-wrap: anywhere;
   word-break: break-word;
+}
+
+/* P0/P1: filter context pill + clear action. */
+.zenith-root .zenith-ask-result__filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.zenith-root .zenith-ask-result__filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent-teal) 28%, var(--border-default));
+  background: color-mix(in srgb, var(--accent-teal-muted) 55%, var(--bg-surface));
+  color: var(--text-secondary);
+  font-size: 0.72rem;
+  font-weight: 650;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.zenith-root .zenith-ask-result__filter-reset {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.zenith-root .zenith-ask-result__filter-reset:hover {
+  color: var(--text-primary);
+  border-color: color-mix(in srgb, var(--accent-teal) 35%, var(--border-default));
+}
+
+/* P1: flatter chart shells on phone/tablet — fewer clip traps. */
+@media (max-width: 1023px) {
+  .zenith-root .zenith-chart-panel {
+    box-shadow: none;
+  }
+
+  .zenith-root .zenith-chart-panel .zenith-chart-slot {
+    overflow: visible;
+  }
+}
+
+.zenith-root .zenith-ask-result__filter-pill-label {
+  color: var(--accent-teal);
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  font-size: 0.62rem;
+}
+
+.zenith-root .zenith-ask-result__stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.zenith-root .zenith-ask-result__primary-cta {
+  order: 0;
+}
+
+.zenith-root .zenith-ask-starter {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.zenith-root .zenith-ask-starter__head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0 0.1rem;
+}
+
+.zenith-root .zenith-ask-starter__label {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+.zenith-root .zenith-ask-starter__sub {
+  margin: 0;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.zenith-root .zenith-ask-starter__browse-toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-surface);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  font-weight: 650;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.zenith-root .zenith-ask-starter__browse-toggle:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--accent-gold) 40%, var(--border-default));
+  color: var(--text-primary);
+}
+
+.zenith-root .zenith-ask-starter__browse-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  margin-top: 0.45rem;
+}
+
+.zenith-root .zenith-news-disclosure {
+  margin: 0.35rem 0.75rem 0.15rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--border-default);
+  background: color-mix(in srgb, var(--bg-card) 88%, transparent);
+  overflow: hidden;
+}
+
+.zenith-root .zenith-news-disclosure > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.45rem 0.75rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  touch-action: manipulation;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.zenith-root .zenith-news-disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+
+.zenith-root .zenith-news-disclosure[open] > summary {
+  color: var(--text-secondary);
+  border-bottom: 1px solid var(--border-default);
+}
+
+/* Tablet hybrid: fill Hit List / plan panels that felt empty under phone max-height rules. */
+@media (min-width: 744px) and (max-width: 1023px) {
+  .zenith-root.zenith-root--tablet .zenith-hit-list-body,
+  .zenith-root.zenith-root--tablet .zenith-overview-panel .zenith-hit-list-main {
+    max-height: none;
+    flex: 1 1 auto;
+  }
 }
 
 @media (min-width: 768px) {
@@ -4186,3 +4346,148 @@ body.zenith-drawer-open .zenith-root .recharts-tooltip-wrapper {
   overflow-wrap: anywhere;
 }
 
+
+/* ── P2: section titles, drawer progressive, Ask shortcut tip, touch type floor ── */
+
+.zenith-root .zenith-section-title {
+  font-family: var(--zenith-font-display);
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+@media (min-width: 640px) {
+  .zenith-root .zenith-section-title {
+    font-size: 1.25rem;
+  }
+}
+
+.zenith-root .zenith-drawer-section-label {
+  margin-bottom: 0.5rem;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.zenith-root .zenith-drawer-details {
+  border: 1px solid var(--border-default);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--bg-input) 55%, transparent);
+  overflow: hidden;
+}
+
+.zenith-root .zenith-drawer-details__summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  padding: 0.625rem 0.875rem;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  touch-action: manipulation;
+  user-select: none;
+}
+
+.zenith-root .zenith-drawer-details__summary::-webkit-details-marker {
+  display: none;
+}
+
+.zenith-root .zenith-drawer-details__summary::after {
+  content: '';
+  margin-left: auto;
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid var(--text-muted);
+  border-bottom: 2px solid var(--text-muted);
+  transform: rotate(45deg);
+  transition: transform 0.15s ease;
+}
+
+.zenith-root .zenith-drawer-details[open] > .zenith-drawer-details__summary::after {
+  transform: rotate(-135deg);
+  margin-top: 0.2rem;
+}
+
+.zenith-root .zenith-drawer-details__body {
+  padding: 0 0.875rem 0.875rem;
+}
+
+.zenith-root .zenith-drawer-progressive--flat [data-drawer-section] + [data-drawer-section] {
+  margin-top: 0;
+}
+
+.zenith-ask-shortcut-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin: 0.5rem auto 0;
+  max-width: 42rem;
+  padding: 0.625rem 0.875rem;
+  border-radius: 0.75rem;
+  border: 1px solid var(--accent-teal-border);
+  background: color-mix(in srgb, var(--accent-teal-muted) 70%, var(--bg-card));
+  color: var(--text-primary);
+}
+
+.zenith-ask-shortcut-tip__text {
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.zenith-ask-shortcut-tip__kbd {
+  display: inline-block;
+  min-width: 1.25rem;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.35rem;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-input);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent-teal);
+  text-align: center;
+}
+
+.zenith-ask-shortcut-tip__dismiss {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 0.5rem;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.zenith-ask-shortcut-tip__dismiss:hover {
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--bg-badge) 60%, transparent);
+}
+
+/* KPI skeleton: match loaded card chrome (border already on tile) */
+.zenith-root .zenith-skeleton-kpi {
+  box-sizing: border-box;
+  background-size: 200% 100%;
+}
+
+@media (max-width: 743px) {
+  .zenith-root .zenith-command-filter-summary,
+  .zenith-root .zenith-explore-section-intro,
+  .zenith-root .zenith-kpi-label {
+    font-size: 12px;
+  }
+}

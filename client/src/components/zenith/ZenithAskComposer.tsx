@@ -66,6 +66,7 @@ export default function ZenithAskComposer({
   const hasText = Boolean(value.trim())
   const showHeader =
     !hideTitle || Boolean(loading && mappedLabel) || hasText || askSpeech.listening
+  const shellActive = loading || askSpeech.listening || hasText
 
   return (
     <form
@@ -74,7 +75,9 @@ export default function ZenithAskComposer({
       role="search"
       aria-label="Zenith Ask"
     >
-      <div className="zenith-ask-composer__shell">
+      <div
+        className={`zenith-ask-composer__shell${shellActive ? ' is-active' : ''}`}
+      >
         {showHeader ? (
           <div className="zenith-ask-composer__header">
             {hideTitle ? null : (
