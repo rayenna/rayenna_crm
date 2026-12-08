@@ -3,13 +3,12 @@ import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
-  ChevronLeft,
   Copy,
-  LineChart,
   Loader2,
   Save,
   Trash2,
 } from 'lucide-react'
+import ReportPageHeading from '../components/reports/ReportPageHeading'
 import axiosInstance, { getFriendlyApiErrorMessage } from '../utils/axios'
 import { useAuth } from '../contexts/AuthContext'
 import { ROUTE_ROLES } from '../constants/routeRoles'
@@ -201,28 +200,12 @@ export default function ChartBuilder() {
   return (
     <div className="zenith-root zenith-animated-bg w-full max-w-full min-w-0 min-h-[calc(100dvh-5rem)] pb-[max(1.5rem,env(safe-area-inset-bottom,0px))]">
       <div className="zenith-exec-main mx-auto w-full max-w-full min-w-0 px-3 sm:px-5 pb-10 pt-2 sm:pt-3">
-        <div className="mb-4 flex flex-wrap items-center gap-2">
-          <Link
-            to="/reports"
-            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-[color:var(--text-secondary)] hover:text-[color:var(--accent-gold)]"
-          >
-            <ChevronLeft className="h-4 w-4" aria-hidden />
-            Reports
-          </Link>
-        </div>
-
-        <header className="mb-5 flex items-start gap-3">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-[color:var(--accent-teal-border)] bg-[color:var(--accent-teal-muted)]">
-            <LineChart className="h-5 w-5 text-[color:var(--accent-teal)]" strokeWidth={2} aria-hidden />
-          </div>
-          <div className="min-w-0">
-            <h1 className="zenith-display text-xl font-bold tracking-tight text-[color:var(--text-primary)] sm:text-2xl">
-              Chart Builder
-            </h1>
+        <header className="mb-5">
+          <ReportPageHeading title="Chart Builder">
             <p className="mt-0.5 text-sm text-[color:var(--text-secondary)]">
               Pick fields, choose a chart type, and save to the shared Admin / Management library.
             </p>
-          </div>
+          </ReportPageHeading>
         </header>
 
         {/* Templates */}

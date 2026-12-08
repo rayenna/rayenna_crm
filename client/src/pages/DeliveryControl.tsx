@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 import toast from 'react-hot-toast'
 import {
@@ -15,12 +15,12 @@ import {
 import {
   AlertTriangle,
   ChevronDown,
-  ChevronLeft,
   Download,
   Printer,
   Search,
   X,
 } from 'lucide-react'
+import ReportPageHeading from '../components/reports/ReportPageHeading'
 import axiosInstance, { getFriendlyApiErrorMessage } from '../utils/axios'
 import { ErrorModal } from '../components/common/ErrorModal'
 import { useAuth } from '../contexts/AuthContext'
@@ -437,27 +437,12 @@ export default function DeliveryControl() {
   return shell(
     <div className="space-y-5 pt-3 sm:pt-4">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between print:flex-row">
-        <div className="flex min-w-0 items-start gap-3">
-          <Link
-            to="/reports"
-            className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[color:var(--border-default)] text-[color:var(--text-muted)] hover:text-[color:var(--text-primary)] print:hidden"
-            aria-label="Back to Reports"
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Link>
-          <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-[color:var(--text-muted)]">
-              Reports
-            </p>
-            <h1 className="zenith-display text-xl font-bold tracking-tight text-[color:var(--text-primary)] sm:text-2xl">
-              Delivery Control
-            </h1>
-            <p className="mt-0.5 text-sm text-[color:var(--text-secondary)]">
-              Weekly pack — in-delivery jobs, commissioning, ops load, and subsidy clock
-              {data ? ` · FY${data.currentFy}` : ''}
-            </p>
-          </div>
-        </div>
+        <ReportPageHeading title="Delivery Control">
+          <p className="mt-0.5 text-sm text-[color:var(--text-secondary)]">
+            Weekly pack — in-delivery jobs, commissioning, ops load, and subsidy clock
+            {data ? ` · FY${data.currentFy}` : ''}
+          </p>
+        </ReportPageHeading>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           {!isSales ? (
             <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">

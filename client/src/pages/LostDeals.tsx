@@ -14,6 +14,7 @@ import {
   YAxis,
 } from 'recharts'
 import { AlertTriangle, ChevronDown, Download, Search, X, XCircle } from 'lucide-react'
+import ReportPageHeading from '../components/reports/ReportPageHeading'
 import toast from 'react-hot-toast'
 import axiosInstance, { getFriendlyApiErrorMessage } from '../utils/axios'
 import { ErrorModal } from '../components/common/ErrorModal'
@@ -632,14 +633,11 @@ const LostDeals = () => {
   }
 
   return shell(
-    <div className="space-y-5 pt-4 sm:pt-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="zenith-display text-xl font-bold tracking-tight text-[color:var(--text-primary)] sm:text-2xl">
-            Lost Deals
-          </h1>
+    <div className="space-y-5 pt-3 sm:pt-4">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <ReportPageHeading title="Lost Deals">
           {isNarrow ? (
-            <div className="mt-1">
+            <div className="mt-0.5">
               <p className="text-sm text-[color:var(--text-secondary)]">
                 Lost ₹ is project cost · win rate vs Confirmed+ pipeline
               </p>
@@ -660,12 +658,12 @@ const LostDeals = () => {
               ) : null}
             </div>
           ) : (
-            <p className="mt-1 max-w-2xl text-sm text-[color:var(--text-secondary)]">
+            <p className="mt-0.5 max-w-2xl text-sm text-[color:var(--text-secondary)]">
               Lost value uses project cost. Win rate compares Confirmed / Installation / Completed /
               Subsidy Credited vs Lost in the same FY filter scope.
             </p>
           )}
-        </div>
+        </ReportPageHeading>
         <div className="flex flex-wrap items-center gap-2">
           <label className="flex min-w-0 flex-1 items-center gap-2 sm:flex-none">
             <span className="sr-only">Salesperson</span>
@@ -722,7 +720,7 @@ const LostDeals = () => {
             ) : null}
           </div>
         </div>
-      </div>
+      </header>
 
       <div className="rounded-xl border border-[color:var(--border-card)] bg-[color:var(--bg-card)] p-3 shadow-[var(--shadow-card)] sm:p-4">
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-3">
