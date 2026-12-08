@@ -702,11 +702,11 @@ export function matchAskActionIntent(
       'Opening Solar Hub provisioning…',
     );
   }
-  if (/unlinked\s+plants?/.test(key)) {
+  if (/\b(unlinked|unliked)\s+plants?\b/.test(key) || /\bunlinked\s+solar\s*hub\b/.test(key)) {
     if (!actionAllowedForRole('go_solar_hub_unlinked', role)) return null;
     return build(
       'go_solar_hub_unlinked',
-      '/solar-hub/users?plantLink=none',
+      '/solar-hub/users?plant=none',
       'Unlinked Plants',
       'Opening Solar Hub unlinked plants…',
     );

@@ -51,6 +51,7 @@ export const ZENITH_NL_METRICS = [
   'amc_expiring',
   'ticket_resolution_time',
   'hub_plant_link_summary',
+  'solar_hub_users_list',
   'period_compare',
   'project_detail_lookup',
   'projects_ops_detail',
@@ -137,6 +138,12 @@ export type ZenithNlIntent = {
     dataSenseNeedsReview?: boolean;
     /** Any of solis/deye/sunways station ids set */
     hubPlantLinked?: boolean;
+    /** Solar Hub plant cloud filter: solis | deye | sunways | none */
+    hubPlantCloud?: 'solis' | 'deye' | 'sunways' | 'none';
+    /** Solar Hub users never logged in */
+    neverLoggedIn?: boolean;
+    /** Solar Hub account active filter */
+    solarHubActive?: 'active' | 'inactive' | 'all';
     panelCapacityWMin?: number;
     panelCapacityWMax?: number;
     inverterCapacityKwMin?: number;
@@ -640,6 +647,13 @@ export const METRIC_CATALOG: MetricCatalogEntry[] = [
     roles: [UserRole.ADMIN, UserRole.OPERATIONS, UserRole.MANAGEMENT],
   },
   {
+    metric: 'solar_hub_users_list',
+    description:
+      'Solar Hub consumer users list: unlinked/linked plants (incl. typo unliked), by Deye/Solis/Sunways plant cloud or inverter brand, never logged in, active/inactive — Open goes to Solar Hub Users',
+    defaultViz: 'table',
+    roles: [UserRole.ADMIN, UserRole.OPERATIONS, UserRole.MANAGEMENT],
+  },
+  {
     metric: 'install_by_status',
     description:
       'Late-stage Project Status counts (Under installation → Subsidy credited) — not Installation Status field',
@@ -895,6 +909,7 @@ const METRIC_EXAMPLE_ASK: Partial<Record<ZenithNlMetric, string>> = {
   amc_expiring: 'AMCs expiring',
   ticket_resolution_time: 'Ticket resolution time',
   hub_plant_link_summary: 'Hub plant link status',
+  solar_hub_users_list: 'Unlinked Solar Hub users with Deye inverters',
   period_compare: 'Quarter on quarter revenue growth',
   project_detail_lookup: 'Status of SL 1',
   projects_ops_detail: 'Projects missing documents',
@@ -1299,6 +1314,11 @@ export function followUpsForMetric(metric: ZenithNlMetric, role: UserRole): stri
       'AMCs expiring',
       'Ops workload',
       'Compliance backlog',
+    ],
+    solar_hub_users_list: [
+      'Hub plant link status',
+      'Show Solis IDs',
+      'Never logged in Solar Hub users',
     ],
   };
   const list = (common[metric] ?? suggestedQuestionsForRole(role)).filter((q) => {

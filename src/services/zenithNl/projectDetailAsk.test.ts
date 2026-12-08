@@ -24,9 +24,21 @@ describe('matchProjectDetailLookupIntent', () => {
     ).toBe('ramesh kumar');
   });
 
+  it('parses name-first project detail phrases', () => {
+    expect(
+      matchProjectDetailLookupIntent('Rosa Suja Project details', UserRole.ADMIN)?.filters?.search,
+    ).toBe('rosa suja');
+    expect(
+      matchProjectDetailLookupIntent('AhmedUnni project status', UserRole.SALES)?.filters?.search,
+    ).toBe('ahmedunni');
+  });
+
   it('ignores bare show / hub phrases', () => {
     expect(matchProjectDetailLookupIntent('Show Solis IDs', UserRole.ADMIN)).toBeNull();
     expect(matchProjectDetailLookupIntent('Payment timeline', UserRole.FINANCE)).toBeNull();
+    expect(
+      matchProjectDetailLookupIntent('Rosa Suja Customer details', UserRole.ADMIN),
+    ).toBeNull();
   });
 });
 
@@ -66,6 +78,12 @@ describe('matchProjectsOpsDetailIntent', () => {
     ).toBe('commissioning_overdue');
     expect(
       matchProjectsOpsDetailIntent('Hub unlinked projects', UserRole.ADMIN)?.filters?.detailSlice,
+    ).toBe('hub_unlinked');
+    expect(
+      matchProjectsOpsDetailIntent(
+        'Unliked Solar Hub plants with Deye',
+        UserRole.ADMIN,
+      )?.filters?.detailSlice,
     ).toBe('hub_unlinked');
   });
 

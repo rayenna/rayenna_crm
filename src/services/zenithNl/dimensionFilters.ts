@@ -535,7 +535,7 @@ export function extractZenithDimensions(question: string): ExtractedDimensions {
     out.wantsHubPlant = true;
   }
   if (
-    /\b(hub\s+unlinked|unlinked\s+(?:hub\s+)?plants?|without\s+hub\s+link|not\s+linked\s+to\s+hub)\b/.test(
+    /\b(hub\s+unlinked|hub\s+unliked|unlinked\s+(?:hub\s+)?plants?|unliked\s+(?:hub\s+)?plants?|without\s+hub\s+link|not\s+linked\s+to\s+hub)\b/.test(
       lower,
     )
   ) {

@@ -21,6 +21,7 @@ import { matchLatestPaymentsIntent } from './latestPaymentsAsk';
 import { matchMorningBriefIntent } from './morningAsk';
 import { matchSubsidyChaseIntent } from './subsidyChaseAsk';
 import { matchGuidedPlaybookIntent } from './guidedPlaybooks';
+import { matchSolarHubUsersIntent } from './solarHubAsk';
 
 function norm(q: string): string {
   return q.trim().toLowerCase().replace(/\s+/g, ' ');
@@ -476,6 +477,12 @@ const CHIP_INTENT_BY_NORM: Record<string, ZenithNlIntent> = {
     viz: 'table',
     filters: { detailSlice: 'hub_unlinked' },
     insightHints: 'hub unlinked',
+  },
+  [norm('Unlinked Solar Hub users with Deye inverters')]: {
+    metric: 'solar_hub_users_list',
+    viz: 'table',
+    filters: { hubPlantLinked: false, inverterBrand: 'Deye' },
+    insightHints: 'solar hub unlinked deye',
   },
   [norm('Incentive eligible projects')]: {
     metric: 'projects_ops_detail',
@@ -1286,11 +1293,13 @@ const PHRASE_SALVAGE: PhraseSalvage[] = [
   },
   {
     test: (q) =>
-      /\b(hub\s+plant|plant\s+link|linked\s+plants?|hub\s+plants?\s+(link\s+)?status|plants?\s+linked\s+to\s+(the\s+)?hub)\b/.test(
+      // List/unlinked asks are handled by matchSolarHubUsersIntent / ops detail — keep pie for status summaries.
+      !/\b(unlinked|unliked|users?|accounts?|list|show\s+me)\b/.test(q) &&
+      (/\b(hub\s+plant|plant\s+link|linked\s+plants?|hub\s+plants?\s+(link\s+)?status|plants?\s+linked\s+to\s+(the\s+)?hub)\b/.test(
         q,
       ) ||
-      (/\b(solis|deye|sunways)\b/.test(q) &&
-        /\b(hub|station\s+id|plant\s+link|linked\s+to\s+hub)\b/.test(q)),
+        (/\b(solis|deye|sunways)\b/.test(q) &&
+          /\b(hub|station\s+id|plant\s+link|linked\s+to\s+hub)\b/.test(q))),
     intent: {
       metric: 'hub_plant_link_summary',
       viz: 'chart',
@@ -1764,6 +1773,7 @@ export function matchExactChipIntent(
       matchPipelineHealthIntent(question, role) ||
       matchCustomerDetailLookupIntent(question, role) ||
       matchCustomersListIntent(question, role) ||
+      matchSolarHubUsersIntent(question, role) ||
       matchProjectDetailLookupIntent(question, role) ||
       matchProjectsOpsDetailIntent(question, role) ||
       matchLatestPaymentsIntent(question, role) ||

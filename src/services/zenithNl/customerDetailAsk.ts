@@ -149,14 +149,15 @@ export function matchCustomerDetailLookupIntent(
       /\b(?:customer\s+details?|details?\s+of\s+customer|show\s+customer|open\s+customer|customer\s+record)\s+(?:for\s+|of\s+)?([a-z][a-z0-9.\s'-]{1,40})$/,
     ) ||
     q.match(/\bwho\s+is\s+customer\s+([a-z][a-z0-9.\s'-]{1,40})$/) ||
-    q.match(/\b(?:show|open|status\s+of)\s+customer\s+([a-z0-9][a-z0-9.\s'-]{1,40})$/);
+    q.match(/\b(?:show|open|status\s+of)\s+customer\s+([a-z0-9][a-z0-9.\s'-]{1,40})$/) ||
+    q.match(/^([a-z][a-z0-9.\s'-]{1,40})\s+customer\s+(?:details?|status|info|record)$/);
 
   const idOnly = q.match(/\bcustomer\s+(?:id|#)\s*([a-z0-9]{4,12})\b/);
 
   const raw = (named?.[1] || idOnly?.[1] || '').replace(/[.?!]+$/, '').trim();
   if (!raw || raw.length < 2) return null;
   if (
-    /^(the|my|our|all|this|a|an|list|search|details?|record|for|of)$/.test(raw)
+    /^(the|my|our|all|this|a|an|list|search|details?|record|for|of|project|projects)$/.test(raw)
   ) {
     return null;
   }

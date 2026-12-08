@@ -107,6 +107,7 @@ import {
   execProjectDetailLookup,
   execProjectsOpsDetail,
 } from './zenithNl/projectDetailAsk';
+import { execSolarHubUsersList } from './zenithNl/solarHubAsk';
 import {
   execCustomerDetailLookup,
   execCustomersListSlice,
@@ -668,8 +669,9 @@ Rules:
   - "revenue of projects who used Deye inverters" → cohort_summary, filters.inverterBrand="Deye"
   - "customers using loans from SBI" → availing_loan (or cohort_summary), filters.financingBank="SBI", availingLoan=true
   - "summarise my lost deals" (Sales) → lost_deals_summary; "installation status" (Sales) → install_by_status
-  - "status of SL 123" / "what's the status of Ramesh" → project_detail_lookup with filters.search ("SL:123" or customer name)
-  - "customer details for Ramesh" → customer_detail_lookup; "list customers in Kochi" → customers_list_slice
+  - "status of SL 123" / "what's the status of Ramesh" / "Rosa Suja project details" → project_detail_lookup with filters.search ("SL:123" or customer name). Project identity lookup ignores FY/month date bar (same as customer detail).
+  - "customer details for Ramesh" / "Rosa Suja customer details" → customer_detail_lookup; "list customers in Kochi" → customers_list_slice
+  - Solar Hub users: "unlinked/unliked Solar Hub users with Deye inverters" → solar_hub_users_list (filters.hubPlantLinked=false, inverterBrand=Deye). Linked to a cloud → hubPlantCloud solis|deye|sunways. Never logged in / inactive hub users also use solar_hub_users_list. Open CTA goes to /solar-hub/users with plant+inverter query params — never Projects for these asks.
   - "show all apartments/residential/commercial in customer master" → customers_list_slice with filters.customerType (APARTMENT|RESIDENTIAL|COMMERCIAL); never put "customer master" in filters.city
   - "list/show … projects/deals" with any Projects-list filter (project status, payment status, installation status, type, customer type, city, salesperson, ops, loan, pending subsidy, documents, PE bucket, panel/inverter brand, bank, DCR, system/roof, capacity, hub link, incentive, data sense) → projects_list_slice with those filters. Do not use proposal_engine_buckets for a named list of deals.
   - "list projects with installation pending" → projects_list_slice filters.installationStatus=PENDING (not projectStatus)
@@ -2634,6 +2636,8 @@ async function executeMetric(
       return execTicketResolutionTime(where, ctx);
     case 'hub_plant_link_summary':
       return execHubPlantLinkSummary(where);
+    case 'solar_hub_users_list':
+      return execSolarHubUsersList(intent);
     case 'project_detail_lookup':
       return execProjectDetailLookup(where, intent, ctx.role);
     case 'projects_ops_detail':

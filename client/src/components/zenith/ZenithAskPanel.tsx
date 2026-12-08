@@ -717,7 +717,9 @@ export default function ZenithAskPanel({
                       ? 'Open in Help →'
                       : result.projectsHref.startsWith('/reports')
                         ? 'Open in Reports →'
-                        : 'Open in Projects →'}
+                        : result.projectsHref.startsWith('/solar-hub')
+                          ? 'Open in Solar Hub →'
+                          : 'Open in Projects →'}
               </Link>
             ) : null}
           </>

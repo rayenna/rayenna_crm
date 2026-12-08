@@ -160,11 +160,54 @@ function money(n: number | null | undefined): string {
   return formatInr(Math.round(Number(n)));
 }
 
+/** Same composed-name logic as customer detail — first+middle+last beats a lone firstName initial. */
 function customerLabel(c: {
+  prefix?: string | null;
   firstName?: string | null;
+  middleName?: string | null;
+  lastName?: string | null;
   customerName?: string | null;
+  companyName?: string | null;
 } | null): string {
-  return c?.firstName?.trim() || c?.customerName?.trim() || 'Unknown';
+  if (!c) return 'Unknown';
+  const parts = [c.prefix, c.firstName, c.middleName, c.lastName]
+    .map((p) => p?.trim())
+    .filter(Boolean)
+    .join(' ')
+    .trim();
+  if (parts) return parts;
+  if (c.companyName?.trim()) return c.companyName.trim();
+  return c.customerName?.trim() || 'Unknown';
+}
+
+function customerNameFields(c: {
+  prefix?: string | null;
+  firstName?: string | null;
+  middleName?: string | null;
+  lastName?: string | null;
+  customerName?: string | null;
+  companyName?: string | null;
+} | null): Array<string | null | undefined> {
+  return [
+    c?.customerName,
+    c?.firstName,
+    c?.middleName,
+    c?.lastName,
+    c?.companyName,
+    customerLabel(c),
+  ];
+}
+
+/**
+ * Project identity lookup ignores Ask FY/month filters (parity with customer_detail_lookup).
+ * Keep role scope only (e.g. Sales salespersonId).
+ */
+function projectIdentityWhere(where: Prisma.ProjectWhereInput): Prisma.ProjectWhereInput {
+  const out: Prisma.ProjectWhereInput = {};
+  if (where.salespersonId != null) {
+    out.salespersonId = where.salespersonId;
+  }
+  return out;
 }
 
 function norm(q: string): string {
@@ -210,18 +253,20 @@ export function matchProjectDetailLookupIntent(
 
   // Name lookup: require status/details/open/project-for — never bare “show …”
   // (avoids stealing “show Solis ID …” / “show payment timeline”).
+  // Also accept name-first: “Rosa Suja project details” (parity with customer detail phrasing).
   const named =
     q.match(
       /\b(?:what(?:'| i)?s\s+the\s+)?(?:status|details?)\s+(?:of|for|on)\s+(?:project\s+)?(?:for\s+|of\s+)?([a-z][a-z.\s'-]{1,40})$/,
     ) ||
     q.match(/\bopen\s+(?:project\s+)?(?:for\s+|of\s+)?([a-z][a-z.\s'-]{1,40})$/) ||
     q.match(/\bproject\s+(?:for|of)\s+([a-z][a-z.\s'-]{1,40})$/) ||
-    q.match(/\b(?:status|details?)\s+(?:of\s+)?([a-z][a-z.\s'-]{1,40})\s+project\b/);
+    q.match(/\b(?:status|details?)\s+(?:of\s+)?([a-z][a-z.\s'-]{1,40})\s+project\b/) ||
+    q.match(/^([a-z][a-z0-9.\s'-]{1,40})\s+project\s+(?:details?|status|info|record)$/);
 
   if (named?.[1]) {
     const name = named[1].replace(/[.?!]+$/, '').trim();
     const blocked =
-      /^(the|my|our|all|this|last|next|a|an|project|projects|status|payment|feasibility|documents?|hub|solis|deye|sunways|incentive|commissioning|remarks?|notes?)$/;
+      /^(the|my|our|all|this|last|next|a|an|project|projects|status|payment|feasibility|documents?|hub|solis|deye|sunways|incentive|commissioning|remarks?|notes?|customer|customers)$/;
     if (name.length >= 2 && !blocked.test(name) && !/\b(solis|deye|sunways|panel|inverter)\b/.test(name)) {
       return {
         metric: 'project_detail_lookup',
@@ -405,14 +450,15 @@ function detectDetailSlice(q: string): ProjectDetailSlice | null {
   if (/\b(missing|no|without)\s+pe\s+proposals?\b|\bpe\s+missing\s+proposal\b/.test(q)) {
     return 'pe_missing_proposal';
   }
+  // “unliked” is a common typo for “unlinked” — must win before “show … Deye” linked rule.
   if (
-    /\b(unlinked|not\s+linked|no\s+hub|without\s+(a\s+)?(hub|plant|station))\b/.test(q) &&
+    /\b(unlinked|unliked|not\s+linked|no\s+hub|without\s+(a\s+)?(hub|plant|station))\b/.test(q) &&
     /\b(hub|plant|solis|deye|sunways|station)\b/.test(q)
   ) {
     return 'hub_unlinked';
   }
   if (
-    /\b(hub\s+(station|plant)\s+ids?|solis\s+ids?|deye\s+ids?|sunways\s+ids?|show\s+.*\b(solis|deye|sunways)\b|linked\s+hub)\b/.test(
+    /\b(hub\s+(station|plant)\s+ids?|solis\s+ids?|deye\s+ids?|sunways\s+ids?|show\s+.*\b(solis|deye|sunways)\s*ids?\b|linked\s+hub)\b/.test(
       q,
     )
   ) {
@@ -444,12 +490,14 @@ export async function execProjectDetailLookup(
   projectsHref?: string;
   lookupMiss?: { query: string; suggestions: string[] };
 }> {
+  // Identity lookup ignores Ask FY/month — same intelligence level as customer_detail_lookup.
+  const scope = projectIdentityWhere(where);
   const raw = intent.filters?.search?.trim() || '';
   const slMatch = raw.match(/^SL:(\d+)$/i) || raw.match(/^(\d+)$/);
   let project =
     slMatch?.[1]
       ? await prisma.project.findFirst({
-          where: { ...where, slNo: parseInt(slMatch[1], 10) },
+          where: { ...scope, slNo: parseInt(slMatch[1], 10) },
           include: projectDetailInclude(role),
         })
       : null;
@@ -462,18 +510,22 @@ export async function execProjectDetailLookup(
     const nameOr: Prisma.ProjectWhereInput[] = [
       { customer: { customerName: { contains: raw, mode: 'insensitive' } } },
       { customer: { firstName: { contains: raw, mode: 'insensitive' } } },
+      { customer: { middleName: { contains: raw, mode: 'insensitive' } } },
       { customer: { lastName: { contains: raw, mode: 'insensitive' } } },
+      { customer: { companyName: { contains: raw, mode: 'insensitive' } } },
     ];
     // Also try significant tokens ("Ahmed", "Unni") — full "Ahmed Unni" rarely matches Ahammedunni.
     for (const t of tokens) {
       nameOr.push(
         { customer: { customerName: { contains: t, mode: 'insensitive' } } },
         { customer: { firstName: { contains: t, mode: 'insensitive' } } },
+        { customer: { middleName: { contains: t, mode: 'insensitive' } } },
         { customer: { lastName: { contains: t, mode: 'insensitive' } } },
+        { customer: { companyName: { contains: t, mode: 'insensitive' } } },
       );
     }
     const matches = await prisma.project.findMany({
-      where: { ...where, OR: nameOr },
+      where: { ...scope, OR: nameOr },
       include: projectDetailInclude(role),
       orderBy: { updatedAt: 'desc' },
       take: 25,
@@ -485,12 +537,7 @@ export async function execProjectDetailLookup(
       const rankedHits = rankNameMatches(raw, matches, (p) => customerLabel(p.customer), {
         minScore: 0.55,
         limit: 5,
-        getNames: (p) => [
-          p.customer?.customerName,
-          p.customer?.firstName,
-          p.customer?.lastName,
-          customerLabel(p.customer),
-        ],
+        getNames: (p) => customerNameFields(p.customer),
       });
       if (rankedHits.length === 1 || isConfidentNameMatch(rankedHits)) {
         project = rankedHits[0]!.item;
@@ -524,13 +571,22 @@ export async function execProjectDetailLookup(
   }
 
   if (!project && raw && !slMatch) {
-    // Exact/contains missed — fuzzy nearest neighbour on customer names in scope.
+    // Exact/contains missed — fuzzy nearest neighbour on customer names (role scope, any FY).
     const pool = await prisma.project.findMany({
-      where,
+      where: scope,
       select: {
         id: true,
         slNo: true,
-        customer: { select: { firstName: true, customerName: true, lastName: true } },
+        customer: {
+          select: {
+            prefix: true,
+            firstName: true,
+            middleName: true,
+            lastName: true,
+            customerName: true,
+            companyName: true,
+          },
+        },
       },
       orderBy: { updatedAt: 'desc' },
       take: 800,
@@ -539,16 +595,11 @@ export async function execProjectDetailLookup(
       minScore: 0.62,
       limit: 5,
       // Score all name fields — firstName may be an initial ("N") while customerName is real.
-      getNames: (p) => [
-        p.customer?.customerName,
-        p.customer?.firstName,
-        p.customer?.lastName,
-        customerLabel(p.customer),
-      ],
+      getNames: (p) => customerNameFields(p.customer),
     });
     if (ranked.length > 0 && isConfidentNameMatch(ranked)) {
       const hit = await prisma.project.findFirst({
-        where: { ...where, id: ranked[0]!.item.id },
+        where: { ...scope, id: ranked[0]!.item.id },
         include: projectDetailInclude(role),
       });
       if (hit) project = hit;
@@ -579,10 +630,10 @@ export async function execProjectDetailLookup(
 
   if (!project) {
     const nearby = await prisma.project.findMany({
-      where,
+      where: scope,
       select: {
         slNo: true,
-        customer: { select: { firstName: true, customerName: true } },
+        customer: { select: { firstName: true, middleName: true, lastName: true, customerName: true } },
       },
       orderBy: { updatedAt: 'desc' },
       take: 5,
@@ -594,7 +645,7 @@ export async function execProjectDetailLookup(
     const label = raw.replace(/^SL:/i, 'SL ');
     return {
       insight: raw
-        ? `No project found for “${raw}” under your filters.`
+        ? `No project found for “${raw}”.`
         : 'Ask for a project by SL No (e.g. “status of SL 123”) or customer name.',
       viz: {
         kind: 'table',
@@ -764,7 +815,16 @@ export async function execProjectDetailLookup(
 
 function projectDetailInclude(role: UserRole) {
   return {
-    customer: { select: { customerName: true, firstName: true, lastName: true } },
+    customer: {
+      select: {
+        customerName: true,
+        prefix: true,
+        firstName: true,
+        middleName: true,
+        lastName: true,
+        companyName: true,
+      },
+    },
     documents: { select: { category: true }, take: 40 },
     siteSurveys: { select: { id: true }, take: 3 },
     installations: {

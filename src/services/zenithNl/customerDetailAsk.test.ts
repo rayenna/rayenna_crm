@@ -19,6 +19,13 @@ describe('matchCustomerDetailLookupIntent', () => {
     expect(intent?.filters?.search).toMatch(/ramesh/i);
   });
 
+  it('matches name-first customer detail phrases', () => {
+    expect(
+      matchCustomerDetailLookupIntent('Rosa Suja Customer details', UserRole.ADMIN)?.filters
+        ?.search,
+    ).toBe('rosa suja');
+  });
+
   it('ignores project status phrases', () => {
     expect(matchCustomerDetailLookupIntent("What's the status of SL 1?", UserRole.ADMIN)).toBeNull();
   });

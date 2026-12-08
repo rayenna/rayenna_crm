@@ -548,17 +548,18 @@ export function projectsHrefForIntent(
       if (slice === 'incentive_eligible') {
         return buildZenithNlProjectsHref({ ...entityHrefParams(intent) }, dateFilter);
       }
-      if (slice === 'hub_station_ids') {
-        return buildZenithNlProjectsHref(
-          { hubPlantLinked: true, ...entityHrefParams(intent) },
-          dateFilter,
-        );
-      }
-      if (slice === 'hub_unlinked') {
-        return buildZenithNlProjectsHref(
-          { hubPlantLinked: false, ...entityHrefParams(intent) },
-          dateFilter,
-        );
+      if (slice === 'hub_station_ids' || slice === 'hub_unlinked') {
+        // Hub plant lists open in Solar Hub Users (not Projects).
+        const params = new URLSearchParams();
+        if (slice === 'hub_unlinked') params.set('plant', 'none');
+        const brand = intent.filters?.inverterBrand?.trim();
+        if (brand) params.set('inverter', brand);
+        const cloud = intent.filters?.hubPlantCloud;
+        if (slice === 'hub_station_ids' && (cloud === 'solis' || cloud === 'deye' || cloud === 'sunways')) {
+          params.set('plant', cloud);
+        }
+        const qs = params.toString();
+        return qs ? `/solar-hub/users?${qs}` : '/solar-hub/users';
       }
       if (slice === 'advance_only' || slice === 'no_p2' || slice === 'payment_timeline') {
         return buildZenithNlProjectsHref(
@@ -624,6 +625,22 @@ export function projectsHrefForIntent(
         { ...entityHrefParams(intent) },
         dateFilter,
       );
+    case 'solar_hub_users_list': {
+      const params = new URLSearchParams();
+      const cloud = intent.filters?.hubPlantCloud;
+      if (cloud === 'solis' || cloud === 'deye' || cloud === 'sunways' || cloud === 'none') {
+        params.set('plant', cloud);
+      } else if (intent.filters?.hubPlantLinked === false) {
+        params.set('plant', 'none');
+      }
+      const brand = intent.filters?.inverterBrand?.trim();
+      if (brand) params.set('inverter', brand);
+      if (intent.filters?.neverLoggedIn) params.set('neverLoggedIn', 'true');
+      if (intent.filters?.solarHubActive === 'active') params.set('active', 'true');
+      if (intent.filters?.solarHubActive === 'inactive') params.set('active', 'false');
+      const qs = params.toString();
+      return qs ? `/solar-hub/users?${qs}` : '/solar-hub/users';
+    }
     case 'lost_competition_breakdown':
       return '/reports/lost-deals';
     case 'payment_mode_mix':
