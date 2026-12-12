@@ -411,6 +411,14 @@ export const COMMAND_PALETTE_ITEMS: CommandPaletteItem[] = [
     href: '/audit-security',
   },
   {
+    id: 'go_company_details',
+    label: 'Go to Company Details',
+    keywords: ['company', 'settings', 'gstin', 'bank', 'branding', 'legal'],
+    group: 'Go to',
+    roles: ROUTE_ROLES.companyDetails,
+    href: '/settings/company',
+  },
+  {
     id: 'go_change_password',
     label: 'Change Password',
     keywords: ['password', 'security', 'account'],

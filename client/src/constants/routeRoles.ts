@@ -21,4 +21,12 @@ export const ROUTE_ROLES = {
   marginMix: [UserRole.ADMIN, UserRole.MANAGEMENT, UserRole.FINANCE],
   users: [UserRole.ADMIN],
   auditSecurity: [UserRole.ADMIN],
+  /** All staff can view; Admin-only edit enforced in API + page UI. */
+  companyDetails: [
+    UserRole.ADMIN,
+    UserRole.SALES,
+    UserRole.OPERATIONS,
+    UserRole.FINANCE,
+    UserRole.MANAGEMENT,
+  ],
 } as const

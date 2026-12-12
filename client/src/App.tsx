@@ -30,6 +30,7 @@ const TallyExport = lazy(() => import('./pages/TallyExport'))
 const LostDeals = lazy(() => import('./pages/LostDeals'))
 const About = lazy(() => import('./pages/About'))
 const ChangePassword = lazy(() => import('./pages/ChangePassword'))
+const CompanyDetails = lazy(() => import('./pages/CompanyDetails'))
 const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 const SupportTicketsDashboard = lazy(() => import('./pages/SupportTicketsDashboard'))
 const SolarHub = lazy(() => import('./pages/SolarHub'))
@@ -421,6 +422,16 @@ function App() {
                 }
               />
             </Route>
+            <Route
+              path="settings/company"
+              element={
+                <PrivateRoute roles={ROUTE_ROLES.companyDetails}>
+                  <ErrorBoundary>
+                    <Suspense fallback={<PageLoader />}><CompanyDetails /></Suspense>
+                  </ErrorBoundary>
+                </PrivateRoute>
+              }
+            />
             <Route
               path="change-password"
               element={

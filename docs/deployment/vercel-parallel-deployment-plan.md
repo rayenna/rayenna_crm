@@ -171,6 +171,8 @@ Third static frontend at `consumer-app/frontend` (port **5175** local). Same dua
 
 **API service env (required for login):** `CONSUMER_JWT_SECRET` — separate from `JWT_SECRET`; set only on the CRM Web Service, not the Hub static site.
 
+**API service env (Company Details bank encryption):** `COMPANY_FIELD_ENCRYPTION_KEY` — 32+ byte secret for AES-256-GCM of bank account numbers. Set only on the CRM Web Service (not frontends). Generate with `openssl rand -base64 32`. Without it, Company Details still works but account-number save/reveal is disabled.
+
 **API service env (Web Push):** `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, optional `VAPID_SUBJECT` (e.g. `mailto:ops@rayenna.in`). Generate with `npx web-push generate-vapid-keys`. Hub reads the public key from `GET /api/consumer/push/config` (no extra `VITE_*`). Without VAPID, in-app + CRM WhatsApp drafts still work.
 
 **API service env (SolisCloud, Hub live kWh):** `SOLIS_KEY_ID`, `SOLIS_KEY_SECRET`, `SOLIS_API_BASE_URL` (the API URL from SolisCloud API Management, often `https://www.soliscloud.com:13333`). Do not put these on the Hub static site. After deploy, CRM **Solar Hub → user → SolisCloud plant** maps a plant to the project; ingest runs about every 6 hours. Manual inverter kWh remains the fallback. Do not paste `SOLIS_KEY_SECRET` into chat or git.

@@ -323,6 +323,7 @@ sequenceDiagram
 | **Google Maps** | `GOOGLE_MAPS_API_KEY` | Satellite imagery for AI roof layout |
 | **OpenAI** | `OPENAI_API_KEY` | AI proposal text, delay/pricing helpers |
 | **JWT / app** | `JWT_SECRET`, `FRONTEND_URL` | Auth and reset links |
+| **Company Details** | `COMPANY_FIELD_ENCRYPTION_KEY` | AES-256-GCM key (32+ bytes) for bank account numbers at rest. Set on the CRM API (Render). Generate e.g. `openssl rand -base64 32`. Required to save/reveal account numbers. |
 | **Sentry** | `SENTRY_DSN`, `VITE_SENTRY_DSN` | Optional error monitoring |
 | **Puppeteer** | (bundled) | Server-side PDF generation |
 

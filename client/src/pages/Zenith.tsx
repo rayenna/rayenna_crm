@@ -47,6 +47,7 @@ import ZenithAskStarter, {
   markZenithAskSuccess,
 } from '../components/zenith/ZenithAskStarter'
 import ZenithAskShortcutTip from '../components/zenith/ZenithAskShortcutTip'
+import CertificateExpiryBanner from '../components/zenith/CertificateExpiryBanner'
 import ZenithMobileBottomNav from '../components/zenith/ZenithMobileBottomNav'
 import {
   zenithMobileTabScrollId,
@@ -843,6 +844,8 @@ const Zenith = () => {
           showOnlineAck={showOnlineAck}
         />
       </div>
+
+      <CertificateExpiryBanner />
 
       {showZenithAsk ? (
         <div className="zenith-exec-main mx-auto px-3 sm:px-5">

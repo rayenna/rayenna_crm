@@ -146,6 +146,7 @@ export function getHelpHashForRoute(currentPath: string): string | null {
   if (currentPath === '/audit-security' || currentPath.startsWith('/audit-security/')) {
     return 'audit-and-security'
   }
+  if (currentPath.startsWith('/settings/company')) return 'company-details'
   if (currentPath === '/change-password' || currentPath.startsWith('/change-password/')) {
     return 'change-password'
   }
@@ -300,6 +301,7 @@ const routeToContextLabel: Record<string, string> = {
   '/reports/chart-builder': 'Chart Builder',
   '/solar-hub': 'Solar Hub',
   '/users': 'Users',
+  '/settings/company': 'Company Details',
   '/change-password': 'Change Password',
   '/audit-security': 'Audit & Security',
 }

@@ -346,6 +346,7 @@ const server = app.listen(PORT, async () => {
     const solarNewsRoutes       = (await import('./routes/solarNews')).default;
     const roofLayoutRoutes     = (await import('./routes/roofLayout')).default;
     const generatedLayoutsRoutes = (await import('./routes/generatedLayouts')).default;
+    const companyDetailsRoutes = (await import('./routes/companyDetails')).default;
     const myDayRoutes          = (await import('./routes/myDay')).default;
     const consumerAuthRoutes   = (await import('./routes/consumerAuth')).default;
     const consumerEnergyRoutes = (await import('./routes/consumerEnergy')).default;
@@ -378,6 +379,7 @@ const server = app.listen(PORT, async () => {
     apiRouter.use('/reports', reportsRoutes);
     apiRouter.use('/reports/chart-builder', chartBuilderRoutes);
     apiRouter.use('/remarks', remarksRoutes);
+    apiRouter.use('/company-details', companyDetailsRoutes);
     apiRouter.use('/admin/audit', adminAuditRoutes);
     apiRouter.use('/admin/solar-hub', solarHubAdminRoutes);
     apiRouter.use('/proposal-engine', proposalEngineRoutes);

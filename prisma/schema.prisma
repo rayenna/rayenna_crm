@@ -196,6 +196,7 @@ model User {
   peCostingTemplates PECostingTemplate[] @relation("PECostingTemplateCreatedBy")
   chartBuilderChartsCreated ChartBuilderChart[] @relation("ChartBuilderCreatedBy")
   chartBuilderChartsUpdated ChartBuilderChart[] @relation("ChartBuilderUpdatedBy")
+  companyProfilesUpdated    CompanyProfile[]    @relation("CompanyProfileUpdatedBy")
 
   @@index([resetToken])
   @@map("users")
@@ -1175,4 +1176,225 @@ model ConsumerHelpFaq {
   @@index([category])
   @@index([isPublished, sortOrder])
   @@map("consumer_help_faqs")
+}
+
+// ─── Company Details (master data for CRM + Proposal Engine) ─────────────────
+
+enum CompanyAddressType {
+  REGISTERED
+  BRANCH
+  WAREHOUSE
+  SITE_OFFICE
+}
+
+enum CompanyCertificateStatus {
+  ACTIVE
+  EXPIRED
+  REVOKED
+  PENDING
+}
+
+enum CompanyBankAccountType {
+  CURRENT
+  SAVINGS
+  OTHER
+}
+
+/// Effective-dated company identity. Exactly one row should have isCurrent=true.
+model CompanyProfile {
+  id                   String    @id @default(cuid())
+  legalName            String
+  brandName            String?
+  entityType           String?
+  dateOfIncorporation  DateTime? @db.Date
+  tagline              String?
+  description          String?   @db.Text
+  effectiveFrom        DateTime  @db.Date
+  effectiveTo          DateTime? @db.Date
+  isCurrent            Boolean   @default(true)
+  updatedById          String?
+  updatedBy            User?     @relation("CompanyProfileUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  createdAt            DateTime  @default(now())
+  updatedAt            DateTime  @updatedAt
+
+  addresses         CompanyAddress[]
+  registration      CompanyRegistration?
+  certificates      CompanyCertificate[]
+  bankAccounts      CompanyBankAccount[]
+  contact           CompanyContact?
+  signatories       CompanySignatory[]
+  branding          CompanyBranding?
+  documentDefaults  CompanyDocumentDefaults?
+
+  @@index([isCurrent])
+  @@index([effectiveFrom])
+  @@map("company_profiles")
+}
+
+model CompanyAddress {
+  id               String             @id @default(cuid())
+  companyProfileId String
+  companyProfile   CompanyProfile     @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  type             CompanyAddressType
+  line1            String
+  line2            String?
+  line3            String?
+  city             String
+  district         String?
+  state            String
+  stateCode        String // GST state code, e.g. "32"
+  pin              String
+  country          String             @default("India")
+  mapsUrl          String?
+  isDefault        Boolean            @default(false)
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  @@index([companyProfileId])
+  @@map("company_addresses")
+}
+
+model CompanyRegistration {
+  id                     String         @id @default(cuid())
+  companyProfileId       String         @unique
+  companyProfile         CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  gstin                  String?
+  cin                    String?
+  pan                    String?
+  tan                    String?
+  udyamNumber            String?
+  mnreEmpanelmentId      String?
+  epfNumber              String?
+  esicNumber             String?
+  professionalTaxNumber  String?
+  createdAt              DateTime       @default(now())
+  updatedAt              DateTime       @updatedAt
+
+  @@map("company_registrations")
+}
+
+model CompanyCertificate {
+  id               String                    @id @default(cuid())
+  companyProfileId String
+  companyProfile   CompanyProfile            @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  name             String
+  number           String?
+  issuingAuthority String?
+  issueDate        DateTime?                 @db.Date
+  expiryDate       DateTime?                 @db.Date
+  fileUrl          String?
+  status           CompanyCertificateStatus  @default(ACTIVE)
+  createdAt        DateTime                  @default(now())
+  updatedAt        DateTime                  @updatedAt
+
+  @@index([companyProfileId])
+  @@index([expiryDate])
+  @@map("company_certificates")
+}
+
+model CompanyBankAccount {
+  id                      String                 @id @default(cuid())
+  companyProfileId        String
+  companyProfile          CompanyProfile         @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  holderName              String
+  accountType             CompanyBankAccountType @default(CURRENT)
+  bankName                String
+  branchName              String?
+  branchAddress           String?
+  /// AES-256-GCM ciphertext (never log or return in non-reveal responses).
+  accountNumberCiphertext String?
+  accountNumberLast4      String?
+  ifsc                    String?
+  micr                    String?
+  swift                   String?
+  upiId                   String?
+  paymentQrImageUrl       String?
+  isDefault               Boolean                @default(false)
+  isActive                Boolean                @default(true)
+  createdAt               DateTime               @default(now())
+  updatedAt               DateTime               @updatedAt
+
+  @@index([companyProfileId])
+  @@map("company_bank_accounts")
+}
+
+model CompanyContact {
+  id               String         @id @default(cuid())
+  companyProfileId String         @unique
+  companyProfile   CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  mainPhone        String?
+  whatsapp         String?
+  salesEmail       String?
+  accountsEmail    String?
+  supportEmail     String?
+  website          String?
+  websiteUrl       String?
+  socialLinks      Json?
+  googleReviewUrl  String?
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@map("company_contacts")
+}
+
+model CompanySignatory {
+  id               String         @id @default(cuid())
+  companyProfileId String
+  companyProfile   CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  name             String
+  designation      String?
+  din              String?
+  signatureImageUrl String?
+  /// Document types this person may sign, e.g. ["proposal","invoice","quote"]
+  authorityScope   Json?
+  isActive         Boolean        @default(true)
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([companyProfileId])
+  @@map("company_signatories")
+}
+
+model CompanyBranding {
+  id                  String         @id @default(cuid())
+  companyProfileId    String         @unique
+  companyProfile      CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  logoLightUrl        String?
+  logoDarkUrl         String?
+  logoSquareUrl       String?
+  faviconUrl          String?
+  letterheadHeaderUrl String?
+  letterheadFooterUrl String?
+  brandColors         Json?
+  fonts               Json?
+  documentFooterText  String?
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@map("company_brandings")
+}
+
+model CompanyDocumentDefaults {
+  id                  String         @id @default(cuid())
+  companyProfileId    String         @unique
+  companyProfile      CompanyProfile @relation(fields: [companyProfileId], references: [id], onDelete: Cascade)
+  proposalPrefix      String?
+  proposalSequence    Int            @default(1)
+  quotePrefix         String?
+  quoteSequence       Int            @default(1)
+  invoicePrefix       String?
+  invoiceSequence     Int            @default(1)
+  financialYearStart  Int            @default(4) // month 1-12; India FY = April
+  currency            String         @default("INR")
+  hsnSacCodes         Json?
+  defaultGstRates     Json?
+  quoteValidityDays   Int            @default(30)
+  paymentTerms        String?        @db.Text
+  warrantyText        String?        @db.Text
+  standardTerms       String?        @db.Text
+  disclaimerText      String?        @db.Text
+  createdAt           DateTime       @default(now())
+  updatedAt           DateTime       @updatedAt
+
+  @@map("company_document_defaults")
 }

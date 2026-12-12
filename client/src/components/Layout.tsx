@@ -542,6 +542,14 @@ const Layout = () => {
                     </div>
                     <div className="mt-2 space-y-1 border-t border-[color:var(--nav-border)] pt-2">
                       <Link
+                        to="/settings/company"
+                        onClick={() => setProfileDropdownOpen(false)}
+                        className="block rounded-xl px-3 py-2 text-sm font-semibold text-[color:var(--nav-text-hover)] transition-colors hover:bg-[color:var(--nav-active-bg)]"
+                        role="menuitem"
+                      >
+                        Company Details
+                      </Link>
+                      <Link
                         to="/change-password"
                         onClick={() => setProfileDropdownOpen(false)}
                         className="block rounded-xl px-3 py-2 text-sm font-semibold text-[color:var(--nav-text-hover)] transition-colors hover:bg-[color:var(--nav-active-bg)]"
@@ -693,6 +701,13 @@ const Layout = () => {
                     <ThemeToggle />
                   </div>
                   <Link
+                    to="/settings/company"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="block px-4 py-3 rounded-xl text-sm font-semibold text-[color:var(--nav-text)] hover:bg-[color:var(--nav-active-bg)] hover:text-[color:var(--nav-text-hover)] transition-colors duration-200"
+                  >
+                    Company Details
+                  </Link>
+                  <Link
                     to="/change-password"
                     onClick={() => setMobileMenuOpen(false)}
                     className="block px-4 py-3 rounded-xl text-sm font-semibold text-[color:var(--nav-text)] hover:bg-[color:var(--nav-active-bg)] hover:text-[color:var(--nav-text-hover)] transition-colors duration-200"
@@ -729,6 +744,7 @@ const Layout = () => {
           location.pathname.startsWith('/reports/lost-deals') ||
           location.pathname.startsWith('/support-tickets') ||
           location.pathname.startsWith('/solar-hub') ||
+          location.pathname.startsWith('/settings/company') ||
           location.pathname.startsWith('/change-password') ||
           location.pathname.startsWith('/customers') ||
           location.pathname.startsWith('/projects') ||
