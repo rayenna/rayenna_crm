@@ -1,6 +1,7 @@
 import type { ProposalData } from '../types';
 import { proposalForHeading } from '../systemTypeLabel';
 import { BRAND_KIT, PRO_GOLD, PRO_NAVY, PRO_NAVY_DEEP } from '../proposalSkin';
+import { getCompanyContextSync } from '../../lib/companyContext';
 
 function displayCapacityKw(p: ProposalData): number {
   if ((p.roi?.inputs.systemSizeKw ?? 0) > 0) return Number(p.roi!.inputs.systemSizeKw);
@@ -68,13 +69,15 @@ export function ProfessionalCoverBlock({ proposal }: { proposal: ProposalData })
             </div>
             <div className="min-w-0">
               <p className="font-extrabold text-sm sm:text-base tracking-tight leading-snug">
-                Rayenna Energy Private Limited
+                {getCompanyContextSync().legalName}
               </p>
               <p className="text-white/90 text-[10px] mt-0.5 leading-snug">
-                The Responsible Energy Company
+                {getCompanyContextSync().tagline}
               </p>
-              <p className="text-white/80 text-[10px] leading-snug break-all">www.rayennaenergy.com</p>
-              <p className="text-white/80 text-[10px] leading-snug">+91 7907 369 304</p>
+              <p className="text-white/80 text-[10px] leading-snug break-all">
+                {getCompanyContextSync().website}
+              </p>
+              <p className="text-white/80 text-[10px] leading-snug">{getCompanyContextSync().phone}</p>
             </div>
           </div>
 

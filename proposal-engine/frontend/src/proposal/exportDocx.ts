@@ -37,6 +37,7 @@ import {
   techDetailsFootnote,
 } from './proposalContent';
 import { proposalDisplayCapacityKw } from './proposalAssembly';
+import { accountDetailRows, getCompanyContextSync } from '../lib/companyContext';
 import {
   proposalForHeading,
   rewriteSystemTypeInOverrides,
@@ -1876,21 +1877,17 @@ export function buildDocx(
     heading('Account Details'),
     new Table({
       width: { size: 60, type: WidthType.PERCENTAGE },
-      rows: [
-        ['Name',           'Rayenna Energy Private Limited'],
-        ['Type',           'Current Account'],
-        ['Bank',           'Axis Bank Limited'],
-        ['Account Number', '924020063493172'],
-        ['IFSC Code',      'UTIB0000827'],
-      ].map(([label, value]) =>
+      rows: accountDetailRows(getCompanyContextSync()).map(({ label, value }) =>
         new TableRow({
           children: [
             new TableCell({
               width: { size: 30, type: WidthType.PERCENTAGE },
+              shading: { type: ShadingType.CLEAR, fill: 'FFFFFF' },
               children: [new Paragraph({ children: [new TextRun({ text: label, bold: true, size: 20, color: navy })] })],
             }),
             new TableCell({
               width: { size: 70, type: WidthType.PERCENTAGE },
+              shading: { type: ShadingType.CLEAR, fill: 'FFFFFF' },
               children: [new Paragraph({ children: [new TextRun({ text: value, size: 20, color: '374151' })] })],
             }),
           ],

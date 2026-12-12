@@ -47,6 +47,12 @@ import {
   PRO_NAVY,
 } from '../proposal/proposalSkin';
 import {
+  attachCompanyContextToProposalView,
+  getCompanyContextSync,
+  hydrateCompanyContextFromSnapshot,
+  loadCompanyContext,
+} from '../lib/companyContext';
+import {
   ProfessionalCoverBlock,
   ProfessionalAboutBlock,
   ProfessionalProcessBlock,
@@ -294,6 +300,11 @@ export default function ProposalPreview() {
   }, []);
 
   // Restore generated proposal + BOQ notes + saved text overrides when opening this page or switching customers.
+  // Company Details master — used by closing note, account block, letterheads, exports.
+  useEffect(() => {
+    void loadCompanyContext();
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
     const epochAtStart = proposalSaveEpochRef.current;
@@ -337,6 +348,17 @@ export default function ProposalPreview() {
 
       const latest = getActiveCustomer() ?? ac;
       const fromView = parseStoredProposalView(saved.proposalView);
+      if (saved.proposalView && typeof saved.proposalView === 'object') {
+        const snap = (saved.proposalView as Record<string, unknown>).companyContext;
+        if (snap) {
+          hydrateCompanyContextFromSnapshot(snap);
+          // Older snapshots only had a masked number — proposals need the full
+          // account for payment; refresh from Company Details when missing.
+          if (!getCompanyContextSync().bankAccountNumber) {
+            void loadCompanyContext(true);
+          }
+        }
+      }
       if (fromView) {
         setProposal({
           ...fromView,
@@ -629,9 +651,8 @@ export default function ProposalPreview() {
       includedOptionalSections: { ...includedOptionalSections },
       sectionOrder: [...sectionOrder],
       proposalSkin,
-      proposalView: attachSkinToProposalView(
-        cloneProposalForStorage(proposal),
-        proposalSkin,
+      proposalView: attachCompanyContextToProposalView(
+        attachSkinToProposalView(cloneProposalForStorage(proposal), proposalSkin),
       ),
       includeRoofLayout: includeRoofSnap,
       roofLayout: includeRoofSnap ? (roofLayoutSnap ?? null) : null,
@@ -854,9 +875,8 @@ export default function ProposalPreview() {
         summary: execSummary(next).slice(0, 200),
         textOverrides: Object.keys(textOverrides).length > 0 ? textOverrides : undefined,
         proposalSkin,
-        proposalView: attachSkinToProposalView(
-          cloneProposalForStorage(next),
-          proposalSkin,
+        proposalView: attachCompanyContextToProposalView(
+          attachSkinToProposalView(cloneProposalForStorage(next), proposalSkin),
         ),
       };
       const result = await saveProjectArtifacts(
@@ -1072,9 +1092,8 @@ export default function ProposalPreview() {
         includedOptionalSections: sectionsIncluded,
         sectionOrder: orderNormalized,
         proposalSkin,
-        proposalView: attachSkinToProposalView(
-          cloneProposalForStorage(p),
-          proposalSkin,
+        proposalView: attachCompanyContextToProposalView(
+          attachSkinToProposalView(cloneProposalForStorage(p), proposalSkin),
         ),
         includeRoofLayout: options.includeRoofLayout,
         roofLayout: null,
@@ -2098,9 +2117,13 @@ export default function ProposalPreview() {
                       : undefined
                   }
                 >
-                  <span className="min-w-0 break-words">Rayenna Energy · Kochi · GST 32AANCR8677A1Z6</span>
+                  <span className="min-w-0 break-words">
+                    {getCompanyContextSync().brandName} · {getCompanyContextSync().city} · GST{' '}
+                    {getCompanyContextSync().gstin}
+                  </span>
                   <span className="min-w-0 break-all sm:break-words">
-                    +91 7907 369 304 · sales@rayenna.energy · www.rayennaenergy.com
+                    {getCompanyContextSync().phone} · {getCompanyContextSync().email} ·{' '}
+                    {getCompanyContextSync().website}
                   </span>
                 </div>
 

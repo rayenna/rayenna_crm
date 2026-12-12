@@ -6,6 +6,7 @@ import {
   systemTypeHeadingTerm,
   systemTypeInverterSupplyLabel,
 } from './systemTypeLabel';
+import { getCompanyContextSync } from '../lib/companyContext';
 
 export function execSummary(p: ProposalData): string {
   const sz   = (p.roi?.inputs.systemSizeKw ?? 0) > 0 ? p.roi!.inputs.systemSizeKw : (p.systemSizeKw || p.roiAutofill?.systemSizeKw || 0);
@@ -295,19 +296,20 @@ export interface ClosingNoteModel {
 
 export function closingNoteModel(p: ProposalData): ClosingNoteModel {
   const name = p.customer.customerName?.trim() || 'you';
+  const ctx = getCompanyContextSync();
   return {
     para1:
       'We at Rayenna Energy are committed to delivering a world-class solar installation that meets your energy needs and exceeds your expectations. Our team will be with you at every step — from design and installation to commissioning and beyond.',
     para2: `We look forward to the opportunity to partner with ${name} on this journey towards clean, sustainable energy.`,
     contactIntro: 'For any queries or clarifications, please feel free to contact us at:',
-    phone: '+91 7907 369 304',
-    email: 'sales@rayenna.energy',
-    website: 'www.rayennaenergy.com',
-    websiteUrl: 'https://www.rayennaenergy.com',
+    phone: ctx.phone,
+    email: ctx.email,
+    website: ctx.website,
+    websiteUrl: ctx.websiteUrl,
     thankYou: 'Thank you for considering Rayenna Energy as your solar partner.',
     regards: 'Warm regards,',
-    team: 'Sales Team',
-    company: 'Rayenna Energy Private Limited',
+    team: ctx.signatoryName || 'Sales Team',
+    company: ctx.legalName,
   };
 }
 

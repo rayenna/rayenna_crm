@@ -21,6 +21,7 @@ import {
   TERMS_AND_CONDITIONS,
   WHAT_WE_OFFER_INTRO,
 } from './proposalCopy';
+import { accountDetailRows, getCompanyContextSync } from '../lib/companyContext';
 import {
   buildCommercialsWaterfall,
   resolveTechDetailCards,
@@ -1743,19 +1744,13 @@ export async function exportToPpt(
     const s = newSlide();
     addSectionTitle(s, 'Account Details', 'Bank');
     s.addTable(
-      [
-        ['Name', 'Rayenna Energy Private Limited'],
-        ['Type', 'Current Account'],
-        ['Bank', 'Axis Bank Limited'],
-        ['Account Number', '924020063493172'],
-        ['IFSC Code', 'UTIB0000827'],
-      ].map((row, i) => [
+      accountDetailRows(getCompanyContextSync()).map((row, i) => [
         {
-          text: row[0],
+          text: row.label,
           options: { fill: { color: i % 2 ? LIGHT : WHITE }, color: MUTED, bold: true },
         },
         {
-          text: row[1],
+          text: row.value,
           options: { fill: { color: i % 2 ? LIGHT : WHITE }, color: NAVY, bold: true },
         },
       ]),

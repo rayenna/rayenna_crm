@@ -24,6 +24,7 @@ import {
   closingText,
   isCollapsedClosingNote,
 } from './proposalCopy';
+import { accountDetailRows, getCompanyContextSync } from '../lib/companyContext';
 import {
   buildCommercialsWaterfall,
   buildWarrantyRows,
@@ -2321,11 +2322,11 @@ export function ProposalCoverBlock({ proposal }: { proposal: ProposalData }) {
             </div>
             <div>
               <p className="font-extrabold text-sm sm:text-base tracking-tight drop-shadow">
-                Rayenna Energy Private Limited
+                {getCompanyContextSync().legalName}
               </p>
               {/* Website + phone on separate lines so PDF print does not mid-wrap the number. */}
-              <p className="text-white/90 text-[10px] mt-0.5 leading-snug">www.rayennaenergy.com</p>
-              <p className="text-white/90 text-[10px] leading-snug">+91 7907 369 304</p>
+              <p className="text-white/90 text-[10px] mt-0.5 leading-snug">{getCompanyContextSync().website}</p>
+              <p className="text-white/90 text-[10px] leading-snug">{getCompanyContextSync().phone}</p>
             </div>
           </div>
           <div className="sm:text-right">
@@ -2456,20 +2457,20 @@ export function ListBlock({ title, items }: { title: string; items: string[] }) 
   );
 }
 
+/**
+ * Mandatory bank block from Company Details master — never contentEditable.
+ * Values come from CRM company context (masked account number); ignore textOverrides.
+ */
 export function AccountDetailsBlock() {
-  const rows = [
-    { label: 'Name',           value: 'Rayenna Energy Private Limited', key: 'account-name' },
-    { label: 'Type',           value: 'Current Account',                key: 'account-type' },
-    { label: 'Bank',           value: 'Axis Bank Limited',              key: 'account-bank' },
-    { label: 'Account Number', value: '924020063493172',                key: 'account-number' },
-    { label: 'IFSC Code',      value: 'UTIB0000827',                    key: 'account-ifsc' },
-  ];
+  const rows = accountDetailRows(getCompanyContextSync());
   return (
-    <div className="mb-0 pdf-section">
+    <div className="mb-0 pdf-section" data-pdf-section="account-details" data-pe-locked="company-bank">
       <div className="flex items-center gap-3 mb-4">
         <div className="w-1 rounded-full flex-shrink-0" style={{ background: '#0d1b3a', height: '28px' }} />
         <span className="text-lg leading-none">🏦</span>
-        <h2 className="text-base font-extrabold uppercase tracking-widest" style={{ color: '#0d1b3a' }}>Account Details</h2>
+        <h2 className="text-base font-extrabold uppercase tracking-widest" style={{ color: '#0d1b3a' }}>
+          Account Details
+        </h2>
       </div>
       <div className="rounded-xl border overflow-hidden" style={{ borderColor: '#c7d2fe', background: '#f0f4ff' }}>
         {rows.map(({ label, value, key }, i) => (
@@ -2478,15 +2479,16 @@ export function AccountDetailsBlock() {
             className="flex items-start gap-3 px-4 py-2.5 text-sm border-b last:border-b-0"
             style={{ borderColor: '#c7d2fe60', background: i % 2 === 0 ? '#e0e7ff40' : 'white' }}
           >
-            <span className="w-28 sm:w-36 flex-shrink-0 text-secondary-500 font-medium text-xs uppercase tracking-wide pt-0.5">{label}</span>
-            <EditableText
-              sectionKey={key}
-              as="span"
-              className="font-bold tabular-nums min-w-0 break-all"
+            <span className="w-28 sm:w-36 flex-shrink-0 text-secondary-500 font-medium text-xs uppercase tracking-wide pt-0.5">
+              {label}
+            </span>
+            <span
+              data-docx-section={key}
+              className="font-bold tabular-nums min-w-0 break-words select-text"
               style={{ color: '#0d1b3a' }}
             >
               {value}
-            </EditableText>
+            </span>
           </div>
         ))}
       </div>

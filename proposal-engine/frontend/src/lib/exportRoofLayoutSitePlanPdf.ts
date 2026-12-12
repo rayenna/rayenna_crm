@@ -1,4 +1,5 @@
 /** Browser-print PDF for AI Roof Layout site plan (logo, customer block, scale, north). */
+import { getCompanyContextSync } from './companyContext';
 
 export type RoofLayoutSitePlanFacet = {
   label: string;
@@ -224,9 +225,9 @@ function buildSitePlanHtml(input: RoofLayoutSitePlanExportInput): string {
     <div class="brand">
       <img src="${escapeHtml(logoUrl)}" alt="Rayenna Energy"/>
       <div>
-        <h1>Rayenna Energy Private Limited</h1>
-        <p>Door No. 3329/52, Ray Bhavan, NH Bypass, Thykoodam, Kochi - 682019<br/>
-        Tel: +91 7907 369 304 · sales@rayenna.energy · www.rayennaenergy.com</p>
+        <h1>${escapeHtml(getCompanyContextSync().legalName)}</h1>
+        <p>${escapeHtml(getCompanyContextSync().registeredAddressFull)}<br/>
+        Tel: ${escapeHtml(getCompanyContextSync().phone)} · ${escapeHtml(getCompanyContextSync().email)} · ${escapeHtml(getCompanyContextSync().website)}</p>
       </div>
     </div>
     <div class="title-block">
