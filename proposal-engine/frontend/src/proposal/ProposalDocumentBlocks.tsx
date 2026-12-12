@@ -624,9 +624,9 @@ export function EnvironmentalImpactBlock({ proposal }: { proposal: ProposalData 
   ];
 
   return (
-    <div className="mb-0 pdf-section">
+    <div className="mb-0 pdf-section" data-pdf-section="section-environmental-impact">
       {/* Section heading */}
-      <div className="flex items-center gap-3 mb-4">
+      <div className="flex items-center gap-3 mb-4 pdf-section-heading" data-pdf-keep="section-heading">
         <div className="w-1 rounded-full flex-shrink-0" style={{ background: accent, height: '28px' }} />
         <span className="text-lg leading-none">🌱</span>
         <h2 className="text-base font-extrabold uppercase tracking-widest" style={{ color: accent }}>
@@ -1023,18 +1023,30 @@ export function RoofLayoutBlock({ layout, systemSizeKw }: { layout: AiRoofLayout
               Open <em>AI Roof Layout</em>, adjust the green polygon over your roof, then click <strong>Save to Proposal</strong> to embed the panel drawing.
             </div>
           )}
-          <div className="rounded-xl border border-slate-200 bg-slate-900/5 overflow-hidden flex items-center justify-center min-h-[280px]">
+          {/* No grey letterbox — frame hugs the image; never put a tinted bg behind contain. */}
+          <div
+            data-pdf-keep="roof-layout-frame"
+            className="pdf-roof-layout-frame rounded-xl border border-slate-200 overflow-hidden bg-white"
+          >
             {src ? (
               <img
                 data-docx-image="roof-layout"
                 src={src}
                 alt="Proposed rooftop solar layout"
                 crossOrigin="anonymous"
-                className="w-full h-auto max-w-full block"
-                style={{ maxHeight: 'min(520px, 72vh)', objectFit: 'contain', background: 'transparent' }}
+                className="w-full h-auto max-w-full block align-top"
+                style={{
+                  display: 'block',
+                  width: '100%',
+                  height: 'auto',
+                  maxHeight: 'min(520px, 72vh)',
+                  objectFit: 'cover',
+                  objectPosition: 'center',
+                  background: 'transparent',
+                }}
               />
             ) : (
-              <div className="h-48 flex items-center justify-center text-xs text-secondary-400">
+              <div className="h-48 flex items-center justify-center text-xs text-secondary-400 bg-white">
                 Roof layout image not available.
               </div>
             )}
@@ -1263,9 +1275,9 @@ export function FinancialBenefitsBlock({ proposal }: { proposal: ProposalData })
         </div>
       )}
 
-      {/* Chart + Table side-by-side — keep chart unsplit in PDF */}
+      {/* Chart + Table — stack on small screens; print CSS forces column stack (no side-by-side fragmentation). */}
       {rows.length > 0 && (
-        <div className="flex flex-col lg:flex-row gap-4 mb-2">
+        <div className="pdf-financial-chart-table flex flex-col lg:flex-row gap-4 mb-2">
 
           {/* ── Left: SVG bar chart ── */}
           <div
@@ -1319,7 +1331,10 @@ export function FinancialBenefitsBlock({ proposal }: { proposal: ProposalData })
           </div>
 
           {/* ── Right: compact table ── */}
-          <div className="lg:w-[42%] min-w-0 rounded-xl border border-primary-100 overflow-hidden flex flex-col">
+          <div
+            data-pdf-keep="savings-breakdown"
+            className="pdf-savings-breakdown lg:w-[42%] min-w-0 rounded-xl border border-primary-100 overflow-hidden flex flex-col"
+          >
             {/* Table header */}
             <div className="px-3 py-2 flex-shrink-0" style={{ background: 'linear-gradient(to right, #0d1b3a, #1e2848, #eab308)' }}>
               <p className="text-[10px] font-semibold text-white uppercase tracking-widest">Savings Breakdown</p>

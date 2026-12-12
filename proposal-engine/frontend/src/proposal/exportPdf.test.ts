@@ -46,7 +46,7 @@ describe('PROPOSAL_PRINT_CSS', () => {
     );
   });
 
-  it('packs Professional cover + Executive Summary on page 1 without a forced break', () => {
+  it('packs Professional cover + Executive Summary intro without forcing a blank tall page 1', () => {
     expect(PROPOSAL_PRINT_CSS).toMatch(
       /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\][\s\S]*height:\s*auto\s*!important/,
     );
@@ -59,8 +59,40 @@ describe('PROPOSAL_PRINT_CSS', () => {
     expect(PROPOSAL_PRINT_CSS).toMatch(
       /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\]\s*\.pro-cover-art-frame[\s\S]*height:\s*240px\s*!important/,
     );
+    // Two lines of space before Executive Summary heading.
     expect(PROPOSAL_PRINT_CSS).toMatch(
-      /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\]\s*\.pro-first-page-exec[\s\S]*padding-top:\s*18px\s*!important/,
+      /\[data-pdf-section="cover-first-page"\]\[data-proposal-skin="professional"\]\s*\.pro-first-page-exec[\s\S]*padding-top:\s*56px\s*!important/,
+    );
+    // KPI tiles start on the next page and stay together (no mid-box split).
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-proposal-skin="professional"\]\s*\.pro-exec-kpi-grid[\s\S]*break-before:\s*page\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-proposal-skin="professional"\]\s*\.pro-exec-kpi-grid[\s\S]*break-inside:\s*avoid\s*!important/,
+    );
+  });
+
+  it('roof layout image has no grey letterbox background in print', () => {
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pdf-roof-layout-frame[\s\S]*background(?:-color)?:\s*#ffffff\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /img\[data-docx-image="roof-layout"\][\s\S]*object-fit:\s*cover\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /img\[data-docx-image="roof-layout"\][\s\S]*box-shadow:\s*none\s*!important/,
+    );
+  });
+
+  it('stacks financial chart+table in print and keeps Savings Breakdown unsplit', () => {
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\.pdf-financial-chart-table[\s\S]*flex-direction:\s*column\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pdf-keep="savings-breakdown"\][\s\S]*break-inside:\s*avoid\s*!important/,
+    );
+    expect(PROPOSAL_PRINT_CSS).toMatch(
+      /\[data-pdf-section="section-environmental-impact"\][\s\S]*clear:\s*both\s*!important/,
     );
   });
 

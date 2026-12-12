@@ -76,14 +76,32 @@ export const PROPOSAL_PRINT_CSS = `
       break-inside: auto !important;
       page-break-inside: auto !important;
     }
+    /* Two lines of space before Executive Summary heading (after contact strip). */
     [data-pdf-section="cover-first-page"][data-proposal-skin="professional"] .pro-first-page-exec {
-      padding-top: 18px !important;
+      padding-top: 56px !important;
       padding-bottom: 8px !important;
-      break-inside: avoid !important;
-      page-break-inside: avoid !important;
+      /* Allow KPI tiles to break to the next page (do not glue whole exec). */
+      break-inside: auto !important;
+      page-break-inside: auto !important;
     }
     [data-pdf-section="cover-first-page"][data-proposal-skin="professional"] .pro-first-page-exec .pdf-section {
       margin-bottom: 0 !important;
+    }
+    /* Professional exec KPI strip — always start on the next page; keep tiles together. */
+    [data-proposal-skin="professional"] .pro-exec-kpi-grid {
+      break-before: page !important;
+      page-break-before: always !important;
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 10px !important;
+    }
+    [data-proposal-skin="professional"] .pro-exec-kpi-grid .pro-kpi-tile {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      box-shadow: none !important;
+      -webkit-box-shadow: none !important;
     }
     [data-pdf-section="cover-first-page"][data-proposal-skin="professional"] .pro-cover-art-frame {
       height: 240px !important;
@@ -336,6 +354,61 @@ export const PROPOSAL_PRINT_CSS = `
     [data-pdf-keep="financial-chart"] svg {
       break-inside: avoid !important;
       page-break-inside: avoid !important;
+    }
+    /*
+     * Chromium print uses a wide viewport, so lg:flex-row keeps chart+table side-by-side.
+     * Fragmenting a flex-row table across pages paints the next section ON TOP of the table
+     * (Environmental Impact overlapping Savings Breakdown). Force a column stack in print.
+     */
+    .pdf-financial-chart-table {
+      display: flex !important;
+      flex-direction: column !important;
+      flex-wrap: nowrap !important;
+      align-items: stretch !important;
+      gap: 12px !important;
+      width: 100% !important;
+      break-inside: auto !important;
+      page-break-inside: auto !important;
+    }
+    .pdf-financial-chart-table > * {
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      flex: none !important;
+    }
+    /* Keep the Savings Breakdown card whole — never split rows across a section boundary. */
+    [data-pdf-keep="savings-breakdown"],
+    .pdf-savings-breakdown {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+      overflow: visible !important;
+      height: auto !important;
+      max-height: none !important;
+      box-shadow: none !important;
+      -webkit-box-shadow: none !important;
+    }
+    .pdf-savings-breakdown table,
+    .pdf-savings-breakdown thead,
+    .pdf-savings-breakdown tbody,
+    .pdf-savings-breakdown tfoot,
+    .pdf-savings-breakdown tr {
+      break-inside: avoid !important;
+      page-break-inside: avoid !important;
+    }
+    /* Environmental Impact: normal divider rhythm; never paint over prior section. */
+    [data-pdf-section="section-environmental-impact"] {
+      break-before: auto !important;
+      page-break-before: auto !important;
+      break-inside: auto !important;
+      page-break-inside: auto !important;
+      position: static !important;
+      clear: both !important;
+    }
+    .pdf-section-unit[data-section-id="environmental-impact"] {
+      break-inside: auto !important;
+      page-break-inside: auto !important;
+      position: static !important;
+      clear: both !important;
     }
     /* About Rayenna — Key Highlights table must not split across pages. */
     [data-pdf-keep="key-highlights"] {
@@ -663,6 +736,32 @@ export const PROPOSAL_PRINT_CSS = `
     svg { overflow:visible!important; }
     textarea { display:none!important; }
     img { max-width:100%; max-height:160mm; object-fit:contain; }
+    /* Roof layout: no grey letterbox bars — fill width, white frame, override global contain. */
+    .pdf-roof-layout-frame,
+    [data-pdf-keep="roof-layout-frame"] {
+      background: #ffffff !important;
+      background-color: #ffffff !important;
+      min-height: 0 !important;
+      height: auto !important;
+      display: block !important;
+      overflow: hidden !important;
+      box-shadow: none !important;
+      -webkit-box-shadow: none !important;
+    }
+    img[data-docx-image="roof-layout"] {
+      display: block !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      height: auto !important;
+      max-height: 160mm !important;
+      object-fit: cover !important;
+      object-position: center center !important;
+      background: transparent !important;
+      background-color: transparent !important;
+      box-shadow: none !important;
+      -webkit-box-shadow: none !important;
+      margin: 0 !important;
+    }
     /*
      * After the global img clamp: Professional brand photos stay cover-cropped.
      * Cover/About use absolute fill inside explicit-height frames (rules below).
